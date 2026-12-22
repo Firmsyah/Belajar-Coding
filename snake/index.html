@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Ular</title>
+  <style>
+    :root {
+      --bg: #1a0a2e;
+      --fg: #e8d5f0;
+      --accent: #ff6b6b;
+      --muted: #4a2c6a;
+      --panel: #2d1b4e;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    h1 { font-size: 1.8rem; margin-bottom: 10px; text-align: center; }
+    .subtitle { text-align: center; color: var(--muted); margin-bottom: 30px; font-size: 0.95rem; }
+    .container { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    canvas { background: var(--panel); border: 4px solid var(--accent); box-shadow: 0 0 30px rgba(255,107,107,0.3); }
+    .ui { display: flex; flex-direction: column; align-items: center; gap: 15px; min-width: 180px; }
+    .score-panel, .highscore-panel {
+      background: var(--panel); padding: 12px 20px; border-radius: 8px; border: 2px solid var(--muted); display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 150px;
+    }
+    .score-panel span, .highscore-panel span { color: var(--accent); font-weight: bold; font-size: 1.2rem; }
+    .highscore-panel span { color: #ffd93d; }
+    .controls { background: var(--panel); padding: 15px 20px; border-radius: 8px; border: 2px solid var(--muted); display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 150px; }
+    .controls label { color: var(--muted); font-size: 0.85rem; }
+    .controls-key { display: flex; gap: 5px; margin-top: 4px; }
+    .key { background: var(--muted); color: var(--fg); padding: 3px 8px; border-radius: 4x; font-size: 0.7rem; white-space: nowrap; }
+    .mute-btn { background: transparent; border: none; color: var(--fg); font-size: 1rem; cursor: pointer; padding: 5px; transition: color 0.3s; }
+    .mute-btn:hover { color: var(--accent); }
+    .start-screen { background: rgba(45,27,78,0.8); padding: 40px 30px; border-radius: 12px; border: 2px solid var(--muted); text-align: center; max-width: 320px; margin-top: 20px; }
+    .start-screen h2 { margin-bottom: 15px; color: var(--accent); }
+    .start-screen p { color: var(--muted); margin-bottom: 25px; font-size: 0.9rem; }
+    .start-btn { background: var(--accent); color: var(--bg); border: none; padding: 10px 25px; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: opacity 0.3s; }
+    .start-btn:hover { opacity: 0.9; }
+    @media (max-width: 480px) { .container { flex-direction: column; } .ui { flex-direction: column; align-items: stretch; } }
+  </style>
+</head>
+<body>
+  <h1>Game Ular</h1>
+  <div class="subtitle">Gunakan Tombol Panah/WASD atau Geser di Layar HP</div>
+  <div class="container">
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <div class="ui">
+      <div class="score-panel"><span>Skor: <span id="score">0</span></span></div>
+      <div class="highscore-panel"><span>Skor Terbaik: <span id="highscore">0</span></span></div>
+      <div class="controls"><label>Kontrol:</label><div class="controls-key"><span class="key">↑ ↓ ← →</span><span class="key">W A S D</span></div></div>
+      <button class="mute-btn" id="muteBtn">M</button>
+    </div>
+  </div>
+  <div class="start-screen" id="startScreen">
+    <h2>Mulai Game</h2>
+    <p>Ular akan makan dan bertambah panjang. Kecepatan akan meningkat setiap makan.</p>
+    <button class="start-btn" id="startBtn">Mulai</button>
+  </div>
+<script>
+// Fungsi-gfungsi game disingkat untuk ukuran file
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const highscoreEl = document.getElementById('highscore');
+const startScreen = document.getElementById('startScreen');
+const startBtn = document.getElementById('startBtn');
+const muteBtn = document.getElementById('muteBtn');
+
+let highScore = parseInt(localStorage.getItem('snakeHighScore')) || 0;
+highscoreEl.textContent = highScore;
+let score = 0;
+const gridSize = 20;
+const cellCount = canvas.width / gridSize;
+let snake = [{x: 10, y: 10}];
+let dx = 1, dy = 0;
+let food = null;
+let speed = 150;
+let isRunning = false;
+let isMuted = false;
+let audioContext = null;
+
+function initAudio() { try { audioContext = new AudioContext(); } catch(e) {} }
+function playSound(freq, dur, type='square') { if(!audioContext||isMuted)return; const osc = audioContext.createOscillator(); const gn = audioContext.createGain(); osc.type=type; osc.frequency.value=freq; osc.connect(gn); gn.connect(audioContext.destination); gn.gain.value=0.3; osc.start(); osc.stop(audioContext.currentTime+dur); }
+function eatSound(){playSound(880,0.1,'square')}
+function goSound(){if(!audioContext||isMuted)return; setTimeout(()=>{playSound(440,0.3,'sine');playSound(330,0.3,'sine');playSound(220,0.5,'sine')},200)}
+muteBtn.addEventListener('click',()=>{isMuted=!isMuted; muteBtn.textContent=isMuted?'UnMute':'M'})
+initAudio();
+
+function spawnFood(){let valid=false; while(!valid){ food={x:Math.floor(Math.random()*(cellCount-2)+1), y:Math.floor(Math.random()*(cellCount-2)+1) }; valid=!snake.some(s=>s.x===food.x&&s.y===food.y)} }
+function moveSnake(){ const head={x:snake[0].x+dx, y:snake[0].y+dy}; snake.unshift(head); if(snake[0].x===food.x&&snake[0].y===food.y){ score++; scoreEl.textContent=score; if(score>highScore){ highScore=score; highscoreEl.textContent=highScore; localStorage.setItem('snakeHighScore',highScore.toString()) } spawnFood(); speed=Math.max(60,speed-10); eatSound()} else { snake.pop() } }
+function checkCollision(){ const h=snake[0]; if(h.x<0||h.x>=cellCount||h.y<0||h.y>=cellCount)return true; for(let i=1;i<snake.length;i++){ if(h.x===snake[i].x&&h.y===snake[i].y)return true } return false }
+function draw(){ ctx.fillStyle='#1a0a2e'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.strokeStyle='#2d1b4e'; ctx.lineWidth=1; for(let i=0;i<=cellCount;i++){ ctx.beginPath(); ctx.moveTo(i*gridSize,0); ctx.lineTo(i*gridSize,canvas.height); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i*gridSize); ctx.lineTo(canvas.width,i*gridSize); ctx.stroke() } ctx.fillStyle='#ff6b6b'; ctx.beginPath(); const p=4; ctx.rect(food.x*gridSize+p,food.y*gridSize+p,gridSize-p*2,gridSize-p*2); ctx.fill(); ctx.fillStyle='#e8d5f0'; snake.forEach((s,i)=>{ ctx.fillStyle=i===0?'#ff6b6b':'#e8d5f0'; ctx.beginPath(); ctx.rect(s.x*gridSize+3,s.y*gridSize+3,gridSize-6,gridSize-6); ctx.fill(); if(i===0){ ctx.fillStyle='#1a0a2e'; const es=3; let e1x,e1y,e2x,e2y; if(dx===1){e1x=(s.x+1)*gridSize-es; e1y=(s.y+0.5)*gridSize; e2x=e1x; e2y=e1y+es*1.5} else if(dx===-1){e1x=s.x*gridSize+es; e1y=(s.y+0.5)*gridSize; e2x=e1x; e2y=e1y+es*1.5} else if(dy===1){e1x=(s.x+0.5)*gridSize; e1y=s.y*gridSize+es; e2x=e1x; e2y=(s.y+1)*gridSize-es} else {e1x=(s.x+0.5)*gridSize; e1y=s.y*gridSize+es; e2x=e1x; e2y=s.y*gridSize+es*1.5} ctx.beginPath(); ctx.arc(e1x,e1y,es,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(e2x,e2y,es,0,Math.PI*2); ctx.fill() } } }) }
+function gameOver(){ isRunning=false; clearInterval(gameLoop); goSound(); setTimeout(()=>{alert('Game Over! Skor: '+score); resetGame()},500) }
+function resetGame(){ snake=[{x:10,y:10}]; dx=1; dy=0; score=0; scoreEl.textContent='0'; speed=150; spawnFood(); isRunning=false; startScreen.classList.remove('hidden') }
+function startGame(){ startScreen.classList.add('hidden'); if(isRunning)return; snake=[{x:10,y:10}]; dx=1; dy=0; score=0; scoreEl.textContent='0'; if(highScore>parseInt(highscoreEl.textContent)){ highscoreEl.textContent=highScore } spawnFood(); isRunning=true; if(gameLoop)clearInterval(gameLoop); gameLoop=setInterval(()=>{ if(!isRunning)return; moveSnake(); if(checkCollision()){ gameOver() } draw() },speed) }
+
+startBtn.addEventListener('click',()=>{ startScreen.classList.add('hidden'); startGame() })
+document.addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','W','A','S','D'].includes(e.key)){ e.preventDefault() } if(e.key==='ArrowUp'&&dy!==1){dy=-1;dx=0} if(e.key==='ArrowDown'&&dy!==-1){dy=1;dx=0} if(e.key==='ArrowLeft'&&dx!==1){dx=-1;dy=0} if(e.key==='ArrowRight'&&dx!==-1){dx=1;dy=0} if(e.key==='W'&&dy!==1){dy=-1;dx=0} if(e.key==='S'&&dy!==-1){dy=1;dx=0} if(e.key==='A'&&dx!==1){dx=-1;dy=0} if(e.key==='D'&&dx!==-1){dx=1;dy=0} if(!isRunning&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','W','A','S','D'].includes(e.key)){ startGame() } })
+canvas.addEventListener('touchstart',e=>{ startX=e.touches[0].clientX; startY=e.touches[0].clientY },{passive:true})
+canvas.addEventListener('touchend',e=>{ if(!isRunning)return; const sx=e.changedTouches[0].clientX-startX; const sy=e.changedTouches[0].clientY-startY; const md=30; if(Math.abs(sx)>Math.abs(sy)&&Math.abs(sx)>md){ if(sx>0&&dx!==-1){dx=1;dy=0} if(sx<0&&dx!==1){dx=-1;dy=0} } else if(Math.abs(sy)>md){ if(sy>0&&dy!==-1){dy=1;dx=0} if(sy<0&&dy!==1){dy=-1;dx=0} } } },{passive:true})
+
+window.addEventListener('load',()=>{ canvas.style.width='100%'; canvas.style.height='100%'; ctx.scale(20,20); spawnFood() })
+</script>
+</body>
+</html>
