@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Flappy Bird — Belajar Coding</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #1a1a2e;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #eee;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  h1 { font-size: 22px; letter-spacing: 1px; }
+  canvas {
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+    cursor: pointer;
+    max-width: 94vw;
+    height: auto;
+  }
+  p { font-size: 14px; color: #aaa; }
+  kbd {
+    background: #333; border: 1px solid #555; border-bottom-width: 3px;
+    border-radius: 5px; padding: 1px 7px; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+<h1>🐤 Flappy Bird</h1>
+<canvas id="game" width="400" height="600"></canvas>
+<p><kbd>Spasi</kbd> / klik / tap buat lompat</p>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const GROUND_H = 70;
+
+// ===== Keadaan game =====
+let state = 'ready'; // 'ready' | 'playing' | 'over'
+let frame = 0;
+let score = 0;
+let best = Number(localStorage.getItem('flappy-best') || 0);
+
+const bird = { x: 80, y: H / 2, r: 17, vy: 0, rot: 0 };
+const GRAVITY = 0.45;
+const FLAP = -7.6;
+
+let pipes = [];
+const PIPE_W = 72;
+const GAP = 150;
+const PIPE_SPEED = 2.6;
+const PIPE_EVERY = 95; // frame
+
+let clouds = [
+  { x: 60,  y: 70,  s: 1.0 },
+  { x: 230, y: 45,  s: 0.7 },
+  { x: 340, y: 110, s: 1.2 },
+];
+
+function reset() {
+  bird.y = H / 2;
+  bird.vy = 0;
+  bird.rot = 0;
+  pipes = [];
+  score = 0;
+  frame = 0;
+  state = 'ready';
+}
+
+function flap() {
+  if (state === 'ready') state = 'playing';
+  if (state === 'playing') bird.vy = FLAP;
+  else if (state === 'over') reset();
+}
+
+// ===== Gambar-gambar (semua dari bentuk kode, tanpa file gambar) =====
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#4ec0ca');
+  g.addColorStop(1, '#a8e6ea');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // awan: tumpukan lingkaran putih
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const c of clouds) {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 22 * c.s, 0, Math.PI * 2);
+    ctx.arc(c.x + 24 * c.s, c.y + 4 * c.s, 17 * c.s, 0, Math.PI * 2);
+    ctx.arc(c.x - 24 * c.s, c.y + 5 * c.s, 15 * c.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGround() {
+  const y = H - GROUND_H;
+  ctx.fillStyle = '#ded895';               // pasir
+  ctx.fillRect(0, y, W, GROUND_H);
+  ctx.fillStyle = '#74bf2e';               // rumput
+  ctx.fillRect(0, y, W, 16);
+  ctx.fillStyle = '#5da324';
+  const off = (frame * PIPE_SPEED) % 24;   // garis rumput bergerak
+  for (let x = -off; x < W; x += 24) {
+    ctx.fillRect(x, y + 16, 12, 6);
+  }
+}
+
+function drawPipe(p) {
+  const capH = 28, capOver = 4;
+  const topH = p.gapY;
+  const botY = p.gapY + GAP;
+  const botH = H - GROUND_H - botY;
+
+  for (const [y, h, capY] of [[0, topH, topH - capH], [botY, botH, botY]]) {
+    // badan pipa
+    ctx.fillStyle = '#73bf2e';
+    ctx.fillRect(p.x, y, PIPE_W, h);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';        // kilau kiri
+    ctx.fillRect(p.x + 6, y, 10, h);
+    ctx.fillStyle = 'rgba(0,0,0,.15)';              // bayangan kanan
+    ctx.fillRect(p.x + PIPE_W - 12, y, 12, h);
+    ctx.strokeStyle = '#3d6b14';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(p.x, y, PIPE_W, h);
+    // bibir pipa
+    ctx.fillStyle = '#73bf2e';
+    ctx.fillRect(p.x - capOver, capY, PIPE_W + capOver * 2, capH);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.fillRect(p.x - capOver + 6, capY, 10, capH);
+    ctx.strokeRect(p.x - capOver, capY, PIPE_W + capOver * 2, capH);
+  }
+}
+
+function drawBird() {
+  ctx.save();
+  ctx.translate(bird.x, bird.y);
+  ctx.rotate(bird.rot);
+
+  // badan: lingkaran kuning
+  ctx.fillStyle = '#fbd000';
+  ctx.beginPath();
+  ctx.arc(0, 0, bird.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d9a400';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // perut putih
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.ellipse(3, 8, 10, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // sayap: oval oranye, mengepak
+  const flapY = Math.sin(frame * 0.5) * 4;
+  ctx.fillStyle = '#f8a020';
+  ctx.beginPath();
+  ctx.ellipse(-7, 3 + flapY, 11, 7, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d97e06';
+  ctx.stroke();
+
+  // mata: lingkaran putih + titik hitam
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(8, -6, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.arc(10.5, -6, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(11.5, -7.5, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // paruh: dua segitiga oranye
+  ctx.fillStyle = '#fb651e';
+  ctx.beginPath();
+  ctx.moveTo(12, 1); ctx.lineTo(24, 4); ctx.lineTo(12, 7);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e04e0e';
+  ctx.beginPath();
+  ctx.moveTo(12, 7); ctx.lineTo(21, 8.5); ctx.lineTo(12, 11);
+  ctx.closePath(); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawText(text, y, size, color = '#fff') {
+  ctx.font = `bold ${size}px 'Segoe UI', system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineWidth = size / 7;
+  ctx.strokeStyle = 'rgba(0,0,0,.45)';
+  ctx.strokeText(text, W / 2, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, W / 2, y);
+}
+
+function draw() {
+  drawSky();
+  for (const p of pipes) drawPipe(p);
+  drawGround();
+  drawBird();
+
+  if (state === 'playing' || state === 'over') {
+    drawText(String(score), 80, 52);
+  }
+  if (state === 'ready') {
+    drawText('Flappy Bird', 150, 44, '#fbd000');
+    drawText('Klik / Spasi buat mulai', 200, 20);
+    if (best > 0) drawText('Skor terbaik: ' + best, 235, 17);
+  }
+  if (state === 'over') {
+    drawText('Game Over', 200, 44, '#ff5252');
+    drawText('Skor: ' + score + '   Terbaik: ' + best, 245, 20);
+    drawText('Klik / Spasi buat main lagi', 285, 17);
+  }
+}
+
+// ===== Logika =====
+function update() {
+  frame++;
+
+  for (const c of clouds) {
+    c.x -= 0.4 * c.s;
+    if (c.x < -60) { c.x = W + 60; c.y = 40 + Math.random() * 90; }
+  }
+
+  if (state === 'ready') {
+    bird.y = H / 2 + Math.sin(frame * 0.08) * 8; // melayang
+    return;
+  }
+  if (state !== 'playing') return;
+
+  bird.vy += GRAVITY;
+  bird.y += bird.vy;
+  bird.rot = Math.max(-0.45, Math.min(1.25, bird.vy * 0.09));
+
+  if (frame % PIPE_EVERY === 0) {
+    const gapY = 70 + Math.random() * (H - GROUND_H - GAP - 140);
+    pipes.push({ x: W + 10, gapY, scored: false });
+  }
+
+  for (const p of pipes) {
+    p.x -= PIPE_SPEED;
+    if (!p.scored && p.x + PIPE_W < bird.x - bird.r) {
+      p.scored = true;
+      score++;
+    }
+    // tabrakan burung vs pipa (kotak sederhana)
+    const inX = bird.x + bird.r - 3 > p.x && bird.x - bird.r + 3 < p.x + PIPE_W;
+    const inGap = bird.y - bird.r + 3 > p.gapY && bird.y + bird.r - 3 < p.gapY + GAP;
+    if (inX && !inGap) gameOver();
+  }
+  pipes = pipes.filter(p => p.x > -PIPE_W - 20);
+
+  if (bird.y + bird.r >= H - GROUND_H) {
+    bird.y = H - GROUND_H - bird.r;
+    gameOver();
+  }
+  if (bird.y - bird.r < 0) { bird.y = bird.r; bird.vy = 0; }
+}
+
+function gameOver() {
+  if (state !== 'playing') return;
+  state = 'over';
+  if (score > best) {
+    best = score;
+    localStorage.setItem('flappy-best', String(best));
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ===== Input =====
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    if (!e.repeat) flap();
+  }
+});
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+</script>
+</body>
+</html>
