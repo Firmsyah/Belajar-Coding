@@ -38,7 +38,7 @@
 <body>
 <h1>🐤 Flappy Bird</h1>
 <canvas id="game" width="400" height="600"></canvas>
-<p><kbd>Spasi</kbd> / klik / tap buat lompat</p>
+<p><kbd>Spasi</kbd> / klik / tap buat lompat &nbsp;·&nbsp; <kbd>M</kbd> suara on/off</p>
 
 <script>
 const canvas = document.getElementById('game');
@@ -78,9 +78,42 @@ function reset() {
   state = 'ready';
 }
 
+// ===== Suara (dibuat dari kode pakai WebAudio, tanpa file audio) =====
+let audioCtx = null;
+let muted = localStorage.getItem('flappy-muted') === '1';
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// satu nada: frekuensi awal -> akhir, durasi detik, bentuk gelombang
+function tone(f1, f2, dur, type = 'sine', vol = 0.18, delay = 0) {
+  if (muted) return;
+  ensureAudio();
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f1, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+const sfxFlap  = () => tone(420, 760, 0.12, 'sine', 0.15);            // "wush" naik
+const sfxScore = () => { tone(988, 988, 0.09, 'square', 0.07);        // "ding-ding"
+                         tone(1319, 1319, 0.16, 'square', 0.07, 0.09); };
+const sfxHit   = () => { tone(220, 55, 0.35, 'sawtooth', 0.16);       // "duk" jatuh
+                         tone(140, 40, 0.4, 'triangle', 0.2, 0.05); };
+
 function flap() {
+  ensureAudio();
   if (state === 'ready') state = 'playing';
-  if (state === 'playing') bird.vy = FLAP;
+  if (state === 'playing') { bird.vy = FLAP; sfxFlap(); }
   else if (state === 'over') reset();
 }
 
@@ -222,6 +255,10 @@ function draw() {
     drawText('Klik / Spasi buat mulai', 200, 20);
     if (best > 0) drawText('Skor terbaik: ' + best, 235, 17);
   }
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(muted ? '🔇' : '🔊', W - 12, 32);
+
   if (state === 'over') {
     drawText('Game Over', 200, 44, '#ff5252');
     drawText('Skor: ' + score + '   Terbaik: ' + best, 245, 20);
@@ -258,6 +295,7 @@ function update() {
     if (!p.scored && p.x + PIPE_W < bird.x - bird.r) {
       p.scored = true;
       score++;
+      sfxScore();
     }
     // tabrakan burung vs pipa (kotak sederhana)
     const inX = bird.x + bird.r - 3 > p.x && bird.x - bird.r + 3 < p.x + PIPE_W;
@@ -276,6 +314,7 @@ function update() {
 function gameOver() {
   if (state !== 'playing') return;
   state = 'over';
+  sfxHit();
   if (score > best) {
     best = score;
     localStorage.setItem('flappy-best', String(best));
@@ -294,6 +333,11 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp') {
     e.preventDefault();
     if (!e.repeat) flap();
+  }
+  if (e.code === 'KeyM') {
+    muted = !muted;
+    localStorage.setItem('flappy-muted', muted ? '1' : '0');
+    if (!muted) sfxScore();
   }
 });
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
