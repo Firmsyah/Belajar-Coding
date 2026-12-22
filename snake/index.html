@@ -111,7 +111,7 @@ function startGame(){ startScreen.classList.add('hidden'); if(isRunning)return; 
 startBtn.addEventListener('click',()=>{ startScreen.classList.add('hidden'); startGame() })
 document.addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(e.key)){ e.preventDefault() } if(e.key==='ArrowUp'&&dy!==1){dy=-1;dx=0} if(e.key==='ArrowDown'&&dy!==-1){dy=1;dx=0} if(e.key==='ArrowLeft'&&dx!==1){dx=-1;dy=0} if(e.key==='ArrowRight'&&dx!==-1){dx=1;dy=0} if((e.key==='w'||e.key==='W')&&dy!==1){dy=-1;dx=0} if((e.key==='s'||e.key==='S')&&dy!==-1){dy=1;dx=0} if((e.key==='a'||e.key==='A')&&dx!==1){dx=-1;dy=0} if((e.key==='d'||e.key==='D')&&dx!==-1){dx=1;dy=0} if(e.key==='m'||e.key==='M'){ muteBtn.click() } })
 canvas.addEventListener('touchstart',e=>{ startX=e.touches[0].clientX; startY=e.touches[0].clientY },{passive:true})
-canvas.addEventListener('touchend',e=>{ if(!isRunning)return; const sx=e.changedTouches[0].clientX-startX; const sy=e.changedTouches[0].clientY-startY; const md=30; if(Math.abs(sx)>Math.abs(sy)&&Math.abs(sx)>md){ if(sx>0&&dx!==-1){dx=1;dy=0} if(sx<0&&dx!==1){dx=-1;dy=0} } else if(Math.abs(sy)>md){ if(sy>0&&dy!==-1){dy=1;dx=0} if(sy<0&&dy!==1){dy=-1;dx=0} } } },{passive:true})
+canvas.addEventListener('touchend',e=>{ if(!isRunning)return; const sx=e.changedTouches[0].clientX-startX; const sy=e.changedTouches[0].clientY-startY; const md=30; if(Math.abs(sx)>Math.abs(sy)&&Math.abs(sx)>md){ if(sx>0&&dx!==-1){dx=1;dy=0} if(sx<0&&dx!==1){dx=-1;dy=0} } else if(Math.abs(sy)>md){ if(sy>0&&dy!==-1){dy=1;dx=0} if(sy<0&&dy!==1){dy=-1;dx=0} } },{passive:true})
 
 spawnFood(); draw();
 </script>
