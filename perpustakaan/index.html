@@ -7,7 +7,20 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>* { -webkit-tap-highlight-color: transparent; }</style>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        html.dark body { background-color: #0f172a; color: #e2e8f0; }
+        html.dark .bg-white { background-color: #1e293b !important; }
+        html.dark .bg-slate-50 { background-color: #0f172a !important; }
+        html.dark .bg-slate-100 { background-color: #334155 !important; }
+        html.dark .text-slate-800, html.dark .text-slate-700 { color: #f1f5f9 !important; }
+        html.dark .text-slate-600, html.dark .text-slate-500 { color: #94a3b8 !important; }
+        html.dark .border-slate-200, html.dark .border-slate-100 { border-color: #334155 !important; }
+        html.dark .border-slate-300 { border-color: #475569 !important; }
+        html.dark input, html.dark select, html.dark textarea { background-color: #0f172a !important; color: #e2e8f0 !important; }
+        html.dark nav, html.dark footer { background-color: #1e293b !important; }
+    </style>
+    <script>if (localStorage.getItem('perpusTheme') === 'dark') document.documentElement.classList.add('dark');</script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
     <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-50">
@@ -21,13 +34,14 @@
                 <button id="btnSaveEditMode" onclick="saveEditMode()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm"><i class="fa-solid fa-check mr-1"></i> Save Changes</button>
                 <span id="userDisplay" class="text-xs text-indigo-200 hidden sm:inline"></span>
                 <button id="btnProfile" onclick="openProfileModal()" title="Profil" class="hidden relative w-9 h-9 rounded-full overflow-hidden border-2 border-indigo-300 shrink-0">
-                    <img id="headerAvatar" alt="" class="hidden absolute inset-0 w-full h-full object-cover">
+                    <img id="headerAvatar" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-10">
                     <span id="headerAvatarFallback" class="absolute inset-0 flex items-center justify-center text-white font-bold text-sm"></span>
                 </button>
                 <div id="guestAuthButtons" class="flex items-center space-x-2">
                     <button onclick="openAuthModal('masuk')" class="bg-indigo-600 hover:bg-indigo-800 px-3 py-1.5 rounded-lg text-xs font-medium border border-indigo-500">Masuk</button>
                     <button onclick="openAuthModal('daftar')" class="bg-white text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm">Daftar</button>
                 </div>
+                <button id="btnTheme" onclick="toggleTheme()" title="Mode gelap/terang" class="bg-indigo-600 hover:bg-indigo-800 w-9 h-9 rounded-full text-sm border border-indigo-500 shrink-0"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
                 <button id="btnLogout" onclick="handleLogout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-medium hidden">Logout</button>
             </div>
         </div>
@@ -58,7 +72,7 @@
         <div id="viewKatalog" class="space-y-6">
             <div id="memberGreeting" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between">
                 <div class="flex items-center">
-                    <span class="relative w-7 h-7 rounded-full overflow-hidden shrink-0 mr-2 inline-block align-middle"><img id="greetingAvatar" alt="" class="hidden absolute inset-0 w-full h-full object-cover"><span id="greetingAvatarFallback" class="absolute inset-0 flex items-center justify-center text-white font-bold text-xs"></span></span><span id="memberGreetingText"></span>
+                    <span class="relative w-7 h-7 rounded-full overflow-hidden shrink-0 mr-2 inline-block align-middle"><img id="greetingAvatar" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-10"><span id="greetingAvatarFallback" class="absolute inset-0 flex items-center justify-center text-white font-bold text-xs"></span></span><span id="memberGreetingText"></span>
                 </div>
                 <button onclick="closeGreeting()" class="text-indigo-400 hover:text-indigo-700 font-bold px-2">&times;</button>
             </div>
@@ -398,6 +412,12 @@
             }
         }
 
+        function toggleTheme() {
+            const dark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('perpusTheme', dark ? 'dark' : 'light');
+            document.getElementById('themeIcon').className = dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
         function warnaAvatar(email) {
             const palette = ['#e11d48','#ea580c','#d97706','#65a30d','#059669','#0d9488','#0284c7','#4f46e5','#7c3aed','#c026d3','#db2777','#57534e'];
             let h = 0;
@@ -529,6 +549,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+            if (document.documentElement.classList.contains('dark')) document.getElementById('themeIcon').className = 'fa-solid fa-sun';
             renderGenreChips();
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('admin') === '1') {
@@ -701,7 +722,7 @@
                     <div class="flex justify-center md:justify-start">
                         <div class="w-48 sm:w-56 aspect-[2/3] bg-slate-100 relative rounded-2xl overflow-hidden shadow-md flex items-center justify-center">
                             ${sampulUrl ? `
-                                <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                 <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-4xl items-center justify-center hidden">${initial}</div>
                             ` : `
                                 <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-4xl flex items-center justify-center">${initial}</div>
@@ -1062,7 +1083,7 @@
                         <div class="flex items-center space-x-4">
                             <div class="w-16 h-24 shrink-0 bg-slate-100 relative rounded-lg overflow-hidden flex items-center justify-center">
                                 ${sampulUrl ? `
-                                    <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                     <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-lg items-center justify-center hidden">${initial}</div>
                                 ` : `
                                     <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-lg flex items-center justify-center">${initial}</div>
@@ -1189,9 +1210,9 @@
 
                 return `
                     <div onclick="openDetail('${b.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-row cursor-pointer hover:shadow-md transition-shadow">
-                        <div class="w-[90px] sm:w-[110px] shrink-0 self-start bg-slate-100 relative overflow-hidden flex items-center justify-center aspect-[2/3]">
+                        <div class="w-[110px] sm:w-[130px] shrink-0 self-stretch bg-slate-100 relative overflow-hidden flex items-center justify-center">
                             ${sampulUrl ? `
-                                <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                 <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-2xl items-center justify-center hidden">${initial}</div>
                             ` : `
                                 <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-2xl flex items-center justify-center">${initial}</div>
@@ -1210,11 +1231,11 @@
                                         ${genresArr.map(g => `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[10px] font-medium border border-indigo-100">${esc(g)}</span>`).join('')}
                                     </div>
                                 ` : ''}
-                                ${b.deskripsi ? `<p class="text-xs text-slate-500 leading-relaxed line-clamp-3 mb-3">${esc(b.deskripsi)}</p>` : ''}
+                                ${b.deskripsi ? `<p class="text-xs text-slate-500 leading-relaxed line-clamp-2 mb-3">${esc(b.deskripsi)}</p>` : ''}
                             </div>
                             <div>
-                                <div class="bg-slate-50 p-1.5 rounded-xl text-xs flex justify-between mb-2">
-                                    <span>Tersedia:</span><span class="font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${sisa} / ${stok}</span>
+                                <div class="${ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'} px-3 py-2 rounded-xl text-xs font-medium flex justify-between items-center mb-2 w-full">
+                                    <span>Tersedia</span><span class="font-bold text-sm">${sisa} / ${stok} unit</span>
                                 </div>
                                 ${isAdmin && isEditMode ? `
                                     <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
