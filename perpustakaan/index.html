@@ -558,7 +558,7 @@
             if (isAdmin) {
                 if (btnEditModeToggle) btnEditModeToggle.classList.toggle('hidden', isEditMode);
                 if (btnSaveEditMode) btnSaveEditMode.classList.toggle('hidden', !isEditMode);
-                if (adminNav) adminNav.classList.toggle('hidden', !isEditMode);
+                if (adminNav) adminNav.classList.remove('hidden');
             } else {
                 if (btnEditModeToggle) btnEditModeToggle.classList.add('hidden');
                 if (btnSaveEditMode) btnSaveEditMode.classList.add('hidden');
@@ -1078,6 +1078,8 @@
             else if (tab === 'arsip' && isAdmin) renderArsip();
             else if (tab === 'pinjaman') renderPinjaman();
             else if (tab === 'pesan') renderPesan();
+            else if (tab === 'permintaan' && isAdmin) renderPermintaanAdmin();
+            else if (tab === 'anggota' && isAdmin) renderAnggotaAdmin();
         }
 
         function renderKatalog() {
@@ -1251,7 +1253,7 @@
 
         async function actSetujuiPinjaman(loanId) {
             if (!isAdmin) return;
-            const { error } = await sb.rpc('setujui_pinjaman', { p_loan_id: loanId });
+            const { error } = await sb.rpc('setujui_pinjaman', { p_id: loanId });
             if (error) {
                 msgErr(error.message);
             } else {
@@ -1265,7 +1267,7 @@
             if (!isAdmin) return;
             const alasan = prompt('Masukkan alasan penolakan (opsional):', '');
             if (alasan === null) return;
-            const { error } = await sb.rpc('tolak_pinjaman', { p_loan_id: loanId, p_alasan: alasan || '' });
+            const { error } = await sb.rpc('tolak_pinjaman', { p_id: loanId, p_alasan: alasan || '' });
             if (error) {
                 msgErr(error.message);
             } else {
@@ -1277,11 +1279,21 @@
 
         async function actKembalikanPinjaman(loanId) {
             if (!isAdmin) return;
+            const { error } = await sb.rpc('kembalikan_pinjaman', { p_id: loanId });
+            if (error) {
+                msgErr(error.message);
+            } else {
+                msgOk('Pengembalian dikonfirmasi');
+                await loadBooks();
+                await loadAdminData();
+            }
+        }
+
         function renderPermintaanAdmin() {
             const menungguList = adminLoans.filter(l => l.status === 'menunggu');
             const menungguKembaliList = adminLoans.filter(l => l.status === 'menunggu_kembali');
             const sedangDipinjamList = adminLoans.filter(l => l.status === 'dipinjam');
-            const riwayatList = adminLoans.filter(l => ['selesai', 'ditolak', 'dibatalkan'].includes(l.status));
+            const riwayatList = adminLoans.filter(l => ['kembali', 'ditolak', 'dibatalkan'].includes(l.status));
 
             document.getElementById('emptyAdminMenunggu').classList.toggle('hidden', menungguList.length > 0);
             document.getElementById('adminMenungguList').innerHTML = menungguList.map(l => {
@@ -1302,7 +1314,7 @@
                             <p class="text-xs text-slate-600"><i class="fa-solid fa-user mr-1 text-indigo-600"></i><b>${esc(mInfo.nama)}</b> (${esc(mInfo.email)})</p>
                             <div class="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
                                 <span><i class="fa-solid fa-calendar mr-1"></i>Ambil: ${esc(l.tanggal_ambil || '-')}</span>
-                                <span><i class="fa-solid fa-clock mr-1"></i>Durasi: ${l.durasi} hari</span>
+                                <span><i class="fa-solid fa-clock mr-1"></i>Durasi: ${l.durasi_hari} hari</span>
                                 <span><i class="fa-solid fa-box mr-1"></i>Sisa Stok: <b class="${sisaStok > 0 ? 'text-emerald-600' : 'text-rose-600'}">${sisaStok}</b></span>
                             </div>
                         </div>
@@ -1313,44 +1325,13 @@
                     </div>
                 `;
             }).join('');
+            renderPermintaanAdminPart2();
         }
 
-            const { error } = await sb.rpc('kembalikan_pinjaman', { p_loan_id: loanId });
-            if (error) {
-                msgErr(error.message);
-            } else {
-                msgOk('Pengembalian dikonfirmasi');
-                await loadBooks();
-                await loadAdminData();
-            }
-        }
-
-            document.getElementById('fKategori').value = b.kategori || '';
-            
-            selectedGenres.clear();
-            const customGenres = [];
-            if (b.genre) {
-                b.genre.split(',').forEach(g => {
-                    const trimmed = g.trim();
-                    if (trimmed) {
-                        selectedGenres.add(trimmed);
-                        if (!BASE_GENRES.includes(trimmed)) {
-                            customGenres.push(trimmed);
-                        }
-                    }
-                });
-            }
-            renderGenreChips(customGenres);
-
-            document.getElementById('fSampul').value = b.sampul_url || b.sampul || '';
-            document.getElementById('fDeskripsi').value = b.deskripsi || '';
-            document.getElementById('fStok').value = b.stok || 1;
-            previewCover();
-            document.getElementById('formTitle').textContent = 'Edit Buku: ' + b.judul;
         function renderPermintaanAdminPart2() {
             const menungguKembaliList = adminLoans.filter(l => l.status === 'menunggu_kembali');
             const sedangDipinjamList = adminLoans.filter(l => l.status === 'dipinjam');
-            const riwayatList = adminLoans.filter(l => ['selesai', 'ditolak', 'dibatalkan'].includes(l.status));
+            const riwayatList = adminLoans.filter(l => ['kembali', 'ditolak', 'dibatalkan'].includes(l.status));
 
             document.getElementById('emptyAdminMenungguKembali').classList.toggle('hidden', menungguKembaliList.length > 0);
             document.getElementById('adminMenungguKembaliList').innerHTML = menungguKembaliList.map(l => {
@@ -1396,7 +1377,7 @@
             document.getElementById('adminRiwayatList').innerHTML = riwayatList.slice(0, 10).map(l => {
                 const book = books.find(b => b.id == l.buku_id) || {};
                 const mInfo = getMemberInfo(l.member_email || '');
-                const statusColor = l.status === 'selesai' ? 'bg-slate-100 text-slate-700' : (l.status === 'ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700');
+                const statusColor = l.status === 'kembali' ? 'bg-slate-100 text-slate-700' : (l.status === 'ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700');
                 return `
                     <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center text-xs">
                         <div>
@@ -1407,10 +1388,7 @@
                         <span class="text-slate-400">${new Date(l.diajukan || l.created_at || Date.now()).toLocaleDateString('id-ID')}</span>
                     </div>
                 `;
-        const originalRenderPermintaanAdmin = renderPermintaanAdmin;
-        renderPermintaanAdmin = function() {
-            originalRenderPermintaanAdmin();
-            renderPermintaanAdminPart2();
+            }).join('');
         }
 
         function renderAnggotaAdmin() {
@@ -1454,12 +1432,12 @@
                                     return `
                                         <div class="bg-slate-50 p-2.5 rounded-xl text-xs space-y-1">
                                             <div class="flex justify-between items-center">
-                                                <span class="font-bold text-slate-800">${esc(ml.buku_judul || 'Buku')}</span>
+                                                <span class="font-bold text-slate-800">${esc((books.find(b => b.id == ml.buku_id) || {}).judul || 'Buku')}</span>
                                                 <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-800">${esc(ml.status)}</span>
                                             </div>
                                             <div class="text-slate-500 flex justify-between">
                                                 <span>Ambil: ${esc(ml.tanggal_ambil || '-')}</span>
-                                                <span>Durasi: ${ml.durasi} hari</span>
+                                                <span>Durasi: ${ml.durasi_hari} hari</span>
                                             </div>
                                         </div>
                                     `;
@@ -1490,7 +1468,7 @@
                 return;
             }
 
-            const { data, error } = await sb.rpc('kirim_pengumuman', { judul, isi });
+            const { data, error } = await sb.rpc('kirim_pengumuman', { p_judul: judul, p_isi: isi });
             if (error) {
                 msgErr(error.message);
             } else {
@@ -1500,15 +1478,6 @@
                 document.getElementById('pengumumanIsi').value = '';
                 switchTab('katalog');
             }
-        }
-
-            }).join('');
-        }
-
-            if (!document.getElementById('viewDetail').classList.contains('hidden')) {
-                backToCatalog();
-            }
-            switchTab('kelola');
         }
 
         function resetForm() {
