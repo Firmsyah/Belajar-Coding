@@ -193,6 +193,10 @@
         let isAdmin = false;
         let tab = 'katalog';
         let books = [];
+        let userProfile = null;
+        let isGreetingClosed = false;
+        let isEditMode = false;
+        let bannerTimeout = null;
 
         async function upsertProfile(u) {
             if (!u) return;
@@ -413,6 +417,7 @@
                 await upsertProfile(user);
             } else {
                 userProfile = null;
+                if (!user) isGreetingClosed = false;
                 updateGreetingDisplay();
             }
 
@@ -523,8 +528,11 @@
         document.getElementById('loginModal').addEventListener('click', (e) => {
             if (e.target.id === 'loginModal') closeLoginModal();
         });
+        document.getElementById('profileModal').addEventListener('click', (e) => {
+            if (e.target.id === 'profileModal') closeProfileModal();
+        });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeLoginModal();
+            if (e.key === 'Escape') { closeLoginModal(); closeProfileModal(); }
         });
 
         function switchAuthTab(mode) {
@@ -696,7 +704,7 @@
                                 <div class="bg-slate-50 p-1.5 rounded-xl text-xs flex justify-between mb-2">
                                     <span>Tersedia:</span><span class="font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${sisa} / ${stok}</span>
                                 </div>
-                                ${isAdmin ? `
+                                ${isAdmin && isEditMode ? `
                                     <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
                                         <div class="space-x-1">
                                             <button onclick="event.stopPropagation(); adjBorrow('${b.id}', -1)" class="px-2 py-1 bg-slate-100 rounded" ${pinjam <= 0 ? 'disabled' : ''}>-Kembali</button>
@@ -847,15 +855,6 @@
 
         function msgErr(m) { showBanner(m, true); }
         function msgOk(m) { showBanner(m, false); }
-        function showBanner(m, isErr) {
-            const b = document.getElementById('banner');
-            const box = document.getElementById('bannerBox');
-            box.className = `p-3 rounded-lg text-sm flex justify-between items-center shadow-sm ${isErr ? 'bg-rose-50 border border-rose-200 text-rose-800' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}`;
-            document.getElementById('bannerText').textContent = m;
-            b.classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-        function hideBanner() { document.getElementById('banner').classList.add('hidden'); }
         function esc(s) { if (!s) return ''; return s.replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t])); }
     </script>
     <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
