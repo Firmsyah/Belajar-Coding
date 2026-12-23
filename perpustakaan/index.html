@@ -310,7 +310,12 @@
             document.getElementById('btnSaveEditMode').classList.add('hidden');
             document.getElementById('btnEditModeToggle').classList.remove('hidden');
             document.getElementById('adminNav').classList.add('hidden');
-            if (tab !== 'katalog') switchTab('katalog');
+            if (editingId) {
+                switchTab('katalog');
+                openDetail(editingId);
+            } else if (tab !== 'katalog') {
+                switchTab('katalog');
+            }
             render();
             msgOk('Perubahan tersimpan');
         }
