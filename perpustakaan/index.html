@@ -160,6 +160,10 @@
 
         const BASE_GENRES = ["Fantasi", "Romance", "Misteri", "Horor", "Sci-Fi", "Slice of Life", "Komedi", "Petualangan", "Isekai", "Sejarah", "Biografi", "Self-Improvement", "Sains", "Teknologi", "Agama", "Anak", "Lainnya"];
         let selectedGenres = new Set();
+        let user = null;
+        let isAdmin = false;
+        let tab = 'katalog';
+        let books = [];
 
         document.addEventListener('DOMContentLoaded', async () => {
             renderGenreChips();
@@ -383,7 +387,7 @@
             const list = books.filter(b => !b.arsip);
             document.getElementById('kelolaTable').innerHTML = list.map(b => `
                 <tr>
-                    <td class="p-3"><div class="font-bold">${esc(b.judul)}</div><div class="text-xs text-slate-500">${esc(b.penulis || '-')}</div></td>
+                    <td class="p-3"><div class="font-bold">${esc(b.judul)}</div><div class="text-xs text-slate-500">${esc(b.penulis || '-')}</div>${b.genre ? `<div class="text-xs text-indigo-600">${esc(b.genre)}</div>` : ''}</td>
                     <td class="p-3">${esc(b.kategori || '-')}</td>
                     <td class="p-3 text-center">Stok: ${b.stok}<br><span class="text-xs text-indigo-600">Dipinjam: ${b.dipinjam || 0}</span></td>
                     <td class="p-3 text-right space-x-2">
