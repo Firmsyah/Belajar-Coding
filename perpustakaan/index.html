@@ -1223,8 +1223,9 @@
                 const genresArr = b.genre ? b.genre.split(',').map(x => x.trim()).filter(Boolean) : [];
 
                 return `
-                    <div onclick="openDetail('${b.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-row cursor-pointer hover:shadow-md transition-shadow">
-                        <div class="w-[105px] sm:w-[115px] shrink-0 self-start p-3 pr-0 flex items-start justify-center"><div class="relative w-full aspect-[2/3] bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center">
+                    <div onclick="openDetail('${b.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col cursor-pointer hover:shadow-md transition-shadow">
+                        <div class="flex flex-row">
+                        <div class="w-[117px] sm:w-[127px] shrink-0 self-start p-3 flex items-start justify-center"><div class="relative w-full aspect-[2/3] bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center">
                             ${sampulUrl ? `
                                 <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                 <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-2xl items-center justify-center hidden">${initial}</div>
@@ -1232,7 +1233,7 @@
                                 <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-2xl flex items-center justify-center">${initial}</div>
                             `}
                         </div></div>
-                        <div class="py-4 pr-4 flex flex-col justify-between flex-grow min-w-0">
+                        <div class="py-3 pr-3 flex flex-col flex-grow min-w-0">
                             <div>
                                 <div class="flex justify-between items-center mb-1.5">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? 'Tersedia' : 'Habis dipinjam'}</span>
@@ -1248,9 +1249,6 @@
                                 ${b.deskripsi ? `<p class="text-xs text-slate-500 leading-relaxed line-clamp-2 mb-3">${esc(b.deskripsi)}</p>` : ''}
                             </div>
                             <div>
-                                <div class="${ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'} px-2.5 py-2 rounded-xl text-[11px] font-medium flex justify-between items-center gap-1 mb-2 w-full whitespace-nowrap">
-                                    <span>Tersedia</span><span class="font-bold text-xs">${sisa}/${stok} unit</span>
-                                </div>
                                 ${isAdmin && isEditMode ? `
                                     <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
                                         <div class="space-x-1">
@@ -1260,6 +1258,10 @@
                                     </div>
                                 ` : ''}
                             </div>
+                        </div>
+                        </div>
+                        <div class="${ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'} mx-3 mb-3 mt-auto px-3 py-2 rounded-xl text-[11px] font-medium flex justify-between items-center gap-1 whitespace-nowrap">
+                            <span>Tersedia</span><span class="font-bold text-xs">${sisa}/${stok} unit</span>
                         </div>
                     </div>
                 `;
