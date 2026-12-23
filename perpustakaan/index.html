@@ -32,9 +32,8 @@
 
     <nav id="adminNav" class="hidden bg-white border-b border-slate-200 shadow-sm">
         <div class="max-w-6xl mx-auto px-4 flex space-x-6">
-            <button onclick="switchTab('katalog')" id="tabKatalogBtn" class="py-3 font-medium text-sm text-indigo-600 border-b-2 border-indigo-600">Katalog</button>
-            <button onclick="switchTab('kelola')" id="tabKelolaBtn" class="py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Kelola Buku</button>
-            <button onclick="switchTab('arsip')" id="tabArsipBtn" class="py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Arsip</button>
+            <button onclick="switchTab('pinjaman')" id="tabPinjamanBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Pinjaman Saya</button>
+            <button onclick="switchTab('pesan')" id="tabPesanBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent relative">Pesan <span id="msgBadge" class="hidden absolute top-2 -right-3 bg-rose-500 text-white rounded-full text-[10px] px-1.5 py-0.2 font-bold">0</span></button>
         </div>
     </nav>
 
@@ -145,16 +144,40 @@
             </div>
         </div>
 
-        <!-- TAB ARSIP (ADMIN) -->
-        <div id="viewArsip" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-            <h2 class="font-bold text-slate-800 mb-4">Arsip Buku</h2>
-            <table class="w-full text-left">
-                <thead><tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50"><th class="p-3">Judul</th><th class="p-3">Kategori</th><th class="p-3 text-right">Aksi</th></tr></thead>
-                <tbody id="arsipTable" class="divide-y divide-slate-100 text-sm"></tbody>
-            </table>
-            <div id="emptyArsip" class="hidden text-center py-8 text-slate-500">Arsip kosong.</div>
+        <!-- TAB PINJAMAN SAYA (MEMBER) -->
+        <div id="viewPinjaman" class="hidden space-y-6">
+            <h2 class="font-bold text-slate-800 text-lg">Pinjaman Saya</h2>
+            <div id="loansList" class="space-y-4"></div>
+            <div id="emptyLoans" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Belum ada riwayat peminjaman.</div>
         </div>
-    </main>
+
+        <!-- TAB PESAN (MEMBER) -->
+        <div id="viewPesan" class="hidden space-y-6">
+            <h2 class="font-bold text-slate-800 text-lg">Pesan Masuk</h2>
+            <div id="messagesList" class="space-y-3"></div>
+            <div id="emptyMessages" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Tidak ada pesan.</div>
+        </div>
+    <!-- Modal Ajukan Pinjam -->
+    <div id="loanModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-slate-800" id="loanModalTitle">Ajukan Peminjaman Buku</h3>
+                <button onclick="closeLoanModal()" class="text-xl">&times;</button>
+            </div>
+            <form onsubmit="submitLoan(event)" class="space-y-4">
+                <input type="hidden" id="loanBookId">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Durasi Peminjaman (Hari, 1 - 30)</label>
+                    <input type="number" id="loanDurasi" min="1" max="30" value="7" required class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tanggal Pengambilan</label>
+                    <input type="date" id="loanTanggalAmbil" required class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Kirim Pengajuan</button>
+            </form>
+        </div>
+    </div>
 
     <!-- Auth Modal (Masuk / Daftar) -->
     <div id="loginModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
@@ -216,6 +239,10 @@
         let isEditMode = false;
         let bannerTimeout = null;
         let currentDetailId = null;
+        let loans = [];
+        let messages = [];
+        let selectedLoanId = null;
+        let selectedMessageId = null;
 
         async function upsertProfile(u) {
             if (!u) return;
@@ -431,6 +458,11 @@
             const btnProfile = document.getElementById('btnProfile');
             if (btnProfile) btnProfile.classList.toggle('hidden', !user || isAdmin);
 
+            const tabPinjamanBtn = document.getElementById('tabPinjamanBtn');
+            const tabPesanBtn = document.getElementById('tabPesanBtn');
+            if (tabPinjamanBtn) tabPinjamanBtn.classList.toggle('hidden', !user || isAdmin);
+            if (tabPesanBtn) tabPesanBtn.classList.toggle('hidden', !user || isAdmin);
+
             const btnEditModeToggle = document.getElementById('btnEditModeToggle');
             const btnSaveEditMode = document.getElementById('btnSaveEditMode');
             const adminNav = document.getElementById('adminNav');
@@ -448,13 +480,20 @@
 
             if (user && !isAdmin) {
                 await upsertProfile(user);
+                await loadLoans();
+                await loadMessages();
             } else {
                 userProfile = null;
+                loans = [];
+                messages = [];
                 if (!user) isGreetingClosed = false;
                 updateGreetingDisplay();
+                renderPinjaman();
+                renderPesan();
+                updateMsgBadge();
             }
 
-            if (!isAdmin && !isEditMode && tab !== 'katalog') switchTab('katalog');
+            if (!isAdmin && !isEditMode && tab !== 'katalog' && tab !== 'pinjaman' && tab !== 'pesan') switchTab('katalog');
             render();
         }
 
@@ -537,6 +576,7 @@
                                 </div>
                             </div>
                         ` : ''}
+                        ${!isAdmin ? renderMemberBorrowButton(b, sisa) : ''}
                     </div>
                 </div>
             `;
@@ -626,15 +666,230 @@
             render();
         }
 
-        async function loadBooks() {
-            const { data, error } = await sb.from('buku').select('*').order('dibuat', { ascending: false });
+        async function loadLoans() {
+            if (!user || isAdmin) {
+                loans = [];
+                renderPinjaman();
+                return;
+            }
+            const { data, error } = await sb.from('peminjaman').select('*').eq('member_email', user.email).order('diajukan', { ascending: false });
+            if (error) {
+                console.log('Load loans error:', error.message);
+                loans = [];
+            } else {
+                loans = data || [];
+            }
+            renderPinjaman();
+        }
+
+        async function loadMessages() {
+            if (!user || isAdmin) {
+                messages = [];
+                renderPesan();
+                updateMsgBadge();
+                return;
+            }
+            const { data, error } = await sb.from('pesan').select('*').eq('user_id', user.id).order('dibuat', { ascending: false });
+            if (error) {
+                console.log('Load messages error:', error.message);
+                messages = [];
+            } else {
+                messages = data || [];
+            }
+            renderPesan();
+            updateMsgBadge();
+        }
+
+        function updateMsgBadge() {
+            const badge = document.getElementById('msgBadge');
+            if (!badge) return;
+            const unread = messages.filter(m => !m.dibaca).length;
+        function renderMemberBorrowButton(b, sisa) {
+            if (!user) {
+                return `
+                    <div class="pt-6 border-t border-slate-200">
+                        <button onclick="openAuthModal('masuk')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl text-sm font-medium shadow-sm">
+                            <i class="fa-solid fa-right-to-bracket mr-2"></i> Masuk untuk Pinjam
+                        </button>
+                    </div>
+                `;
+            }
+
+            const activeLoan = loans.find(l => l.buku_id == b.id && !['kembali', 'dibatalkan', 'ditolak'].includes(l.status));
+
+            if (activeLoan) {
+                let statusText = 'Sedang Dipinjam';
+                if (activeLoan.status === 'menunggu') statusText = 'Menunggu Persetujuan';
+                else if (activeLoan.status === 'dipinjam') statusText = 'Sedang Dipinjam';
+                else if (activeLoan.status === 'menunggu_kembali') statusText = 'Menunggu Acc Pengembalian';
+
+                return `
+                    <div class="pt-6 border-t border-slate-200">
+                        <button disabled class="w-full sm:w-auto bg-slate-200 text-slate-600 px-6 py-2.5 rounded-xl text-sm font-medium cursor-not-allowed">
+                            ${statusText}
+                        </button>
+                    </div>
+                `;
+            }
+
+            if (sisa <= 0) {
+                return `
+                    <div class="pt-6 border-t border-slate-200">
+                        <button disabled class="w-full sm:w-auto bg-slate-200 text-slate-600 px-6 py-2.5 rounded-xl text-sm font-medium cursor-not-allowed">
+                            Stok Habis
+                        </button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="pt-6 border-t border-slate-200">
+                    <button onclick="openLoanModal('${b.id}')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl text-sm font-medium shadow-sm">
+                        <i class="fa-solid fa-book-bookmark mr-2"></i> Ajukan Pinjam
+                    </button>
+                </div>
+            `;
+        }
+
+        function openLoanModal(bookId) {
+            if (!user) {
+                openAuthModal('masuk');
+                return;
+            }
+            document.getElementById('loanBookId').value = bookId;
+            document.getElementById('loanDurasi').value = 7;
+            const todayStr = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('loanTanggalAmbil');
+            dateInput.min = todayStr;
+            dateInput.value = todayStr;
+            document.getElementById('loanModal').classList.remove('hidden');
+        }
+
+        function closeLoanModal() {
+            document.getElementById('loanModal').classList.add('hidden');
+        }
+
+        async function submitLoan(e) {
+            e.preventDefault();
+            if (!user) return;
+            const buku_id = document.getElementById('loanBookId').value;
+            const durasi_hari = parseInt(document.getElementById('loanDurasi').value) || 7;
+            const tanggal_ambil = document.getElementById('loanTanggalAmbil').value;
+
+            const { error } = await sb.from('peminjaman').insert([{
+                buku_id: buku_id,
+                user_id: user.id,
+                member_email: user.email,
+                status: 'menunggu',
+                durasi_hari: durasi_hari,
+                tanggal_ambil: tanggal_ambil,
+                diajukan: new Date().toISOString()
+            }]);
+
+            if (error) {
+                msgErr(error.message);
+            } else {
+                closeLoanModal();
+                msgOk('Pengajuan peminjaman berhasil dikirim');
+                await loadLoans();
+                if (currentDetailId) renderDetail(currentDetailId);
+            }
+        }
+        async function cancelLoan(loanId) {
+            const { error } = await sb.from('peminjaman').update({ status: 'dibatalkan' }).eq('id', loanId);
             if (error) msgErr(error.message);
             else {
-                books = data || [];
-                populateCats();
-                handleHashChange();
-                render();
+                msgOk('Peminjaman dibatalkan');
+                await loadLoans();
+                if (currentDetailId) renderDetail(currentDetailId);
             }
+        }
+
+        async function requestReturn(loanId) {
+            const { error } = await sb.from('peminjaman').update({ status: 'menunggu_kembali' }).eq('id', loanId);
+            if (error) msgErr(error.message);
+            else {
+                msgOk('Pengembalian diajukan, menunggu acc admin');
+                await loadLoans();
+                if (currentDetailId) renderDetail(currentDetailId);
+            }
+        }
+
+        async function markMessageRead(msgId) {
+            const m = messages.find(x => x.id == msgId);
+            if (m && !m.dibaca) {
+                await sb.from('pesan').update({ dibaca: true }).eq('id', msgId);
+                m.dibaca = true;
+                updateMsgBadge();
+            }
+            selectedMessageId = selectedMessageId === msgId ? null : msgId;
+            renderPesan();
+        }
+        function renderPinjaman() {
+            const container = document.getElementById('loansList');
+            const empty = document.getElementById('emptyLoans');
+            if (!container || !empty) return;
+
+            empty.classList.toggle('hidden', loans.length > 0);
+
+            container.innerHTML = loans.map(l => {
+                const b = books.find(x => x.id == l.buku_id) || { judul: 'Buku Tidak Dikenal', penulis: '-', sampul_url: '' };
+                const sampulUrl = b.sampul_url || b.sampul || '';
+                const initial = (b.judul || 'B').charAt(0).toUpperCase();
+
+                let statusBadge = '';
+                let actionBtn = '';
+
+                if (l.status === 'menunggu') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Menunggu Persetujuan</span>`;
+                    actionBtn = `<button onclick="cancelLoan('${l.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-medium">Batalkan</button>`;
+                } else if (l.status === 'dipinjam') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Sedang Dipinjam</span>`;
+                    actionBtn = `<button onclick="requestReturn('${l.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-medium">Ajukan Pengembalian</button>`;
+                } else if (l.status === 'menunggu_kembali') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">Menunggu Acc Pengembalian</span>`;
+                    actionBtn = `<span class="text-xs text-slate-500 italic">Menunggu persetujuan admin</span>`;
+                } else if (l.status === 'kembali') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Dikembalikan</span>`;
+                } else if (l.status === 'ditolak') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Ditolak</span>`;
+                } else if (l.status === 'dibatalkan') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500">Dibatalkan</span>`;
+                }
+
+                let tenggatHtml = '';
+                if (l.tenggat) {
+                    const tenggatDate = new Date(l.tenggat);
+                    const now = new Date();
+                    const isLate = now > tenggatDate;
+                    tenggatHtml = `<div class="text-xs ${isLate ? 'text-rose-600 font-bold' : 'text-slate-500'}">Tenggat: ${l.tenggat} ${isLate ? '(Terlambat)' : ''}</div>`;
+                }
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-24 shrink-0 bg-slate-100 relative rounded-lg overflow-hidden flex items-center justify-center">
+                                ${sampulUrl ? `
+                                    <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-lg items-center justify-center hidden">${initial}</div>
+                                ` : `
+                                    <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-lg flex items-center justify-center">${initial}</div>
+                                `}
+                            </div>
+                            <div class="space-y-1">
+                                <h3 class="font-bold text-slate-800 text-sm">${esc(b.judul)}</h3>
+                                <p class="text-xs text-slate-500">${esc(b.penulis || '-')}</p>
+                                <div class="text-xs text-slate-600 pt-1">Tanggal Ambil: ${l.tanggal_ambil || '-'} | Durasi: ${l.durasi_hari || 7} hari</div>
+                                ${tenggatHtml}
+                                <div class="pt-1">${statusBadge}</div>
+                            </div>
+                        </div>
+                        <div>
+                            ${actionBtn}
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function populateCats() {
@@ -658,6 +913,34 @@
             gSel.innerHTML = '<option value="">Semua Genre</option>' + genres.map(g => `<option value="${g}" ${g === curG ? 'selected' : ''}>${g}</option>`).join('');
         }
 
+        function renderPesan() {
+            const container = document.getElementById('messagesList');
+            const empty = document.getElementById('emptyMessages');
+            if (!container || !empty) return;
+
+            empty.classList.toggle('hidden', messages.length > 0);
+
+            container.innerHTML = messages.map(m => {
+                const isOpen = selectedMessageId === m.id;
+                const unreadClass = !m.dibaca ? 'bg-indigo-50/50 border-indigo-200 font-semibold' : 'bg-white border-slate-200';
+
+                return `
+                    <div onclick="markMessageRead('${m.id}')" class="${unreadClass} p-4 rounded-2xl border shadow-sm cursor-pointer transition-colors">
+                        <div class="flex justify-between items-center mb-1">
+                            <h3 class="text-sm text-slate-800">${esc(m.judul)}</h3>
+                            <span class="text-[11px] text-slate-400">${m.dibuat ? new Date(m.dibuat).toLocaleString('id-ID') : ''}</span>
+                        </div>
+                        ${isOpen ? `
+                            <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                                ${esc(m.isi || '')}
+                            </div>
+                        ` : `
+                            <p class="text-xs text-slate-500 line-clamp-1">${esc(m.isi || '')}</p>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
         function previewCover() {
             const url = document.getElementById('fSampul').value.trim();
             const container = document.getElementById('coverPreviewContainer');
