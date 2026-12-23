@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teka-Teki Silang Indonesia</title>
+  <style>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teka-Teki Silang Indonesia</title>
+  <style>
+    :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+    .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
+    .level-card.locked { opacity: 0.5; }
+    .level-card.locked .card-content { pointer-events: none; }
+    .level-card.active { border-color: var(--accent); }
+    .level-card.completed { border-color: var(--success); }
+    .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
+    .level-card.locked .lock { opacity: 1; }
+    .level-card.active .lock { opacity: 0; }
+    .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
+    .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+    .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
+    .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
+    .board-canvas { display: grid; gap: 2px; background: var(--bg); }
+    .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
+    .cell.empty { background: transparent; }
+    .cell.filled { background: var(--hint-yellow); color: var(--bg); }
+    .cell.cursor { background: var(--accent); color: white; }
+    .cell.correct { background: var(--success); color: white; }
+    .cell.locked-cell { background: var(--lock); color: var(--muted); }
+    .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+    .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
+    .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
+    .hint-count { color: var(--muted); font-size: 0.85rem; }
+    .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+    .answer-check { text-align: center; margin: 20px 0; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+    .overlay.active { opacity: 1; visibility: visible; }
+    .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
+    .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
+    .overlay-message { margin: 15px 0; font-size: 1.2rem; }
+    #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+    #mute-btn:hover { border-color: var(--accent); }
+    .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
+    .level-complete.show { opacity: 1; visibility: visible; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Teka-Teki Silang Indonesia</h1>
+    <div id="level-selector"></div>
+    <div id="game-board" style="display: none;"></div>
+    <div id="game-over-overlay" style="display: none;"></div>
+  </div>
+</body>
+</html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teka-Teki Silang Indonesia</title>
+  <style>
+    :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+    .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
+    .level-card.locked { opacity: 0.5; }
+    .level-card.locked .card-content { pointer-events: none; }
+    .level-card.active { border-color: var(--accent); }
+    .level-card.completed { border-color: var(--success); }
+    .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
+    .level-card.locked .lock { opacity: 1; }
+    .level-card.active .lock { opacity: 0; }
+    .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
+    .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+    .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
+    .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
+    .board-canvas { display: grid; gap: 2px; background: var(--bg); }
+    .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
+    .cell.empty { background: transparent; }
+    .cell.filled { background: var(--hint-yellow); color: var(--bg); }
+    .cell.cursor { background: var(--accent); color: white; }
+    .cell.correct { background: var(--success); color: white; }
+    .cell.locked-cell { background: var(--lock); color: var(--muted); }
+    .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+    .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
+    .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
+    .hint-count { color: var(--muted); font-size: 0.85rem; }
+    .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+    .answer-check { text-align: center; margin: 20px 0; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+    .overlay.active { opacity: 1; visibility: visible; }
+    .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
+    .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
+    .overlay-message { margin: 15px 0; font-size: 1.2rem; }
+    #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+    #mute-btn:hover { border-color: var(--accent); }
+    .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
+    .level-complete.show { opacity: 1; visibility: visible; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Teka-Teki Silang Indonesia</h1>
+    <div id="level-selector"></div>
+    <div id="game-board" style="display: none;"></div>
+    <div id="game-over-overlay" style="display: none;"></div>
+  </div>
+</body>
+</html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teka-Teki Silang Indonesia</title>
+  <style>
+    :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+    .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
+    .level-card.locked { opacity: 0.5; }
+    .level-card.locked .card-content { pointer-events: none; }
+    .level-card.active { border-color: var(--accent); }
+    .level-card.completed { border-color: var(--success); }
+    .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
+    .level-card.locked .lock { opacity: 1; }
+    .level-card.active .lock { opacity: 0; }
+    .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
+    .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+    .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
+    .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
+    .board-canvas { display: grid; gap: 2px; background: var(--bg); }
+    .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
+    .cell.empty { background: transparent; }
+    .cell.filled { background: var(--hint-yellow); color: var(--bg); }
+    .cell.cursor { background: var(--accent); color: white; }
+    .cell.correct { background: var(--success); color: white; }
+    .cell.locked-cell { background: var(--lock); color: var(--muted); }
+    .controls { display: flex; gap: 12x; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+    .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
+    .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
+    .hint-count { color: var(--muted); font-size: 0.85rem; }
+    .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+    .answer-check { text-align: center; margin: 20px 0; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+    .overlay.active { opacity: 1; visibility: visible; }
+    .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
+    .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
+    .overlay-message { margin: 15px 0; font-size: 1.2rem; }
+    #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+    #mute-btn:hover { border-color: var(--accent); }
+    .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
+    .level-complete.show { opacity: 1; visibility: visible; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Teka-Teki Silang Indonesia</h1>
+    <div id="level-selector"></div>
+    <div id="game-board" style="display: none;"></div>
+    <div id="game-over-overlay" style="display: none;"></div>
+  </div>
+</body>
+</html>
+<script>
+      // Level data
+      // Initialize game
+      // Load saved state
+      // Save state
+      // Initialize audio
+      // Create sound effects
+      // Create oscillator function
+      // Play sound function
+      // Setup level selector
+      // Start level
+      // Generate board
+      // Place words on board
+      // Handle cell click
+      // Select word
+      // Deselect word
+      // Handle backspace
+      // Initialize hints
+      // Use hint
+      // Show hint status
+      // Check answer
+      // Check level completion
+      // Show level complete overlay
+      // Setup event listeners
+      // Toggle mute
+      // Render cells
+      renderCells = () => { /* cells rendered in generateBoard */ };
+</script>
+      toggleMute = () => {
+        gameState.muted = !gameState.muted;
+        const muteBtn = document.getElementById('mute-btn');
+        if (muteBtn) {
+          if (gameState.muted) {
+            muteBtn.setAttribute('title', 'Unmute');
+            muteBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>';
+          } else {
+            muteBtn.setAttribute('title', 'Mute');
+            muteBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm6-7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1zM8 7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V8a1 1 0 0 1 2 0z"/></svg>';
+          }
+        }
+        saveState();
+      };
+</script>
+      setupEventListeners = () => {
+        const hintBtn = document.getElementById('hint-btn');
+        if (hintBtn) hintBtn.addEventListener('click', useHint);
+        const checkBtn = document.getElementById('check-btn');
+        if (checkBtn) checkBtn.addEventListener('click', checkAnswer);
+        const muteBtn = document.getElementById('mute-btn');
+        if (muteBtn) muteBtn.addEventListener('click', toggleMute);
+        const nextLevelBtn = document.getElementById('next-level-btn');
+        if (nextLevelBtn) nextLevelBtn.addEventListener('click', () => { const currentLevel = gameState.currentLevel; if (currentLevel < 5) startLevel(currentLevel + 1); else showLevelCompleteOverlay(); });
+        const restartBtn = document.getElementById('restart-btn');
+        if (restartBtn) restartBtn.addEventListener('click', () => { localStorage.removeItem('tts-level-1-completed'); gameState.hintsUsed = 0; gameState.score = 0; saveState(); startLevel(1); const overlay = document.getElementById('game-over-overlay'); if (overlay) overlay.classList.remove('active'); });
+        document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'h' && !e.target.matches('input, textarea, button')) { e.preventDefault(); useHint(); } if (e.key.toLowerCase() === 'c' && !e.target.matches('input, textarea, button')) { e.preventDefault(); checkAnswer(); } });
+      };
+</script>
+      showLevelCompleteOverlay = () => {
+        const overlay = document.getElementById('game-over-overlay');
+        const overlayMessage = document.getElementById('overlay-message');
+        const nextLevelBtn = document.getElementById('next-level-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        if (!overlay || !overlayMessage || !nextLevelBtn || !restartBtn) return;
+        overlayMessage.innerHTML = gameState.currentLevel === 1 ? 'Selamat! Kamu menyelesaikan Level 1.' : `Selamat! Kamu menyelesaikan Level ${gameState.currentLevel}.`;
+        if (gameState.currentLevel < 5) nextLevelBtn.textContent = `Lanjut ke Level ${gameState.currentLevel + 1}`;
+        else nextLevelBtn.textContent = 'Semua Level Selesai!';
+        overlay.classList.add('active');
+        playSound(sounds.correct);
+      };
+</script>
+      checkLevelCompletion = () => {
+        const allWordsCorrect = gameState.currentQuestions.every(q =>
+          q.filledCells.every(cell => {
+            const cell = document.querySelector(`.cell[data-x="${cell.x}"][data-y="${cell.y}"]`);
+            return cell && cell.classList.contains('correct');
+          })
+        );
+        if (allWordsCorrect) { setTimeout(() => showLevelCompleteOverlay(), 1000); }
+      };
+</script>
+      checkAnswer = () => {
+        if (!gameState.selectedWord) return;
+        const word = gameState.selectedWord;
+        const canvas = document.getElementById('board-canvas');
+        let allCorrect = true;
+        word.filledCells.forEach((cellInfo, index) => {
+          const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
+          if (cell) {
+            const displayedText = cell.textContent.trim().toUpperCase();
+            const expectedLetter = word.answer[index].toUpperCase();
+            if (displayedText === expectedLetter) { cell.classList.add('correct'); cell.style.background = 'var(--success)'; cell.style.color = 'white'; }
+            else { allCorrect = false; cell.style.background = 'var(--accent)'; cell.style.color = 'white'; setTimeout(() => { cell.style.background = ''; cell.style.color = ''; }, 300); }
+          }
+        });
+        const checkResult = document.getElementById('check-result');
+        const answerCheck = document.getElementById('answer-check');
+        if (checkResult) { if (allCorrect) checkResult.innerHTML = '✅ Semua benar!'; else checkResult.innerHTML = '❌ Ada yang salah'; checkResult.style.color = allCorrect ? 'var(--success)' : 'var(--accent)'; }
+        answerCheck.style.display = 'block';
+        if (allCorrect) {
+          word.filledCells.forEach(cellInfo => {
+            const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
+            if (cell) { cell.classList.add('correct'); cell.classList.add('locked-cell'); cell.style.pointerEvents = 'none'; }
+          });
+          checkLevelCompletion();
+        } else playSound(sounds.wrong);
+      };
+</script>
+      showHintStatus = (message, color) => {
+        const hintStatus = document.getElementById('hint-status');
+        if (hintStatus) { hintStatus.textContent = message; hintStatus.style.color = color; }
+      };
+</script>
+      useHint = () => {
+        const totalHints = 100 - gameState.hintsUsed;
+        if (totalHints <= 0) { showHintStatus('Hint habis!', '#ff5f57'); const hintBtn = document.getElementById('hint-btn'); if (hintBtn) hintBtn.disabled = true; return; }
+        if (!gameState.selectedWord) { showHintStatus('Pilih kata terlebih dahulu', '#ff5f57'); return; }
+        const availableCells = gameState.selectedCells.filter(cell => {
+          const cell = document.querySelector(`.cell[data-x="${cell.x}"][data-y="${cell.y}"]`);
+          return cell && !cell.classList.contains('hint-revealed');
+        });
+        if (availableCells.length === 0) { showHintStatus('Semua huruf sudah Terreveal', '#ff5f57'); return; }
+        const randomCell = availableCells[Math.floor(Math.random() * availableCells.length)];
+        const cell = document.querySelector(`.cell[data-x="${randomCell.x}"][data-y="${randomCell.y}"]`);
+        if (cell) {
+          cell.classList.add('hint-revealed');
+          cell.style.background = 'var(--hint-yellow)';
+          cell.style.color = 'var(--bg)';
+          gameState.hintsUsed++;
+          saveState();
+          initHints();
+          playSound(sounds.hint);
+        }
+      };
+</script>
+      initHints = () => {
+        const totalHints = 100 - gameState.hintsUsed;
+        const hintCountValue = document.getElementById('hint-count-value');
+        const hintProgressBar = document.getElementById('hint-progress-bar');
+        const hintStatus = document.getElementById('hint-status');
+        if (hintCountValue) hintCountValue.textContent = totalHints;
+        if (hintProgressBar) hintProgressBar.style.width = `${Math.max(0, Math.min(100, (totalHints / 100) * 100))}%`;
+        if (hintStatus) { if (totalHints <= 0) { hintStatus.textContent = 'Hint habis'; hintStatus.style.color = '#ff5f57'; } else { hintStatus.textContent = `Jatah hint: ${totalHints}`; hintStatus.style.color = '#ecc94b'; } }
+        const hintBtn = document.getElementById('hint-btn');
+        if (hintBtn) { if (totalHints <= 0) hintBtn.disabled = true; else hintBtn.disabled = false; }
+      };
+</script>
+      handleBackspace = () => {
+        if (!gameState.selectedWord || gameState.selectedCells.length === 0) return;
+        for (let i = gameState.selectedCells.length - 1; i >= 0; i--) {
+          const cellInfo = gameState.selectedCells[i];
+          const cell = document.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
+          if (cell && cell.textContent) { cell.textContent = ''; cell.classList.remove('filled'); cell.removeAttribute('data-word-id'); cell.removeAttribute('data-answer-index'); cell.style.color = ''; break; }
+        }
+      };
+</script>
+      deselectWord = () => {
+        if (!gameState.selectedWord) return;
+        const canvas = document.getElementById('board-canvas');
+        gameState.selectedCells.forEach(cellInfo => {
+          const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
+          if (cell) { cell.classList.remove('cursor'); delete cell.dataset.selected; }
+        });
+        gameState.selectedWord = null;
+        gameState.selectedCells = [];
+        const hintBtn = document.getElementById('hint-btn');
+        if (hintBtn) hintBtn.disabled = true;
+      };
+</script>
+      selectWord = (wordId) => {
+        const word = gameState.currentQuestions.find(q => q.id === wordId);
+        if (!word) return;
+        if (gameState.selectedWord) deselectWord();
+        gameState.selectedWord = word;
+        gameState.selectedCells = word.filledCells;
+        const canvas = document.getElementById('board-canvas');
+        gameState.selectedCells.forEach(cellInfo => {
+          const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
+          if (cell) { cell.classList.add('cursor'); cell.dataset.selected = 'true'; }
+        });
+        const hintBtn = document.getElementById('hint-btn');
+        if (hintBtn) hintBtn.disabled = false;
+      };
+</script>
+      handleCellClick = (x, y) => {
+        const cell = document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`);
+        if (!cell) return;
+        if (cell.classList.contains('correct') || cell.classList.contains('locked-cell')) return;
+        const wordId = cell.dataset.wordId;
+        if (wordId) selectWord(parseInt(wordId));
+        else deselectWord();
+      };
+</script>
+      placeWords = (questions, canvas, boardWidth, boardHeight) => {
+        const occupied = {};
+        questions.forEach((q, index) => {
+          const cells = [];
+          for (let i = 0; i < q.length; i++) {
+            let x, y;
+            if (q.orientation === 'horizontal') { x = q.x + i; y = q.y; }
+            else { x = q.x; y = q.y + i; }
+            const cellKey = `${x},${y}`;
+            if (occupied[cellKey]) {
+              const existingQ = questions.find(qq => qq.id === occupied[cellKey]);
+              if (existingQ && existingQ.answer[i] !== q.answer[index]) { console.warn(`Letter mismatch at ${cellKey}`); }
+            }
+            occupied[cellKey] = q.id;
+            cells.push({ x, y, cellKey });
+          }
+          q.filledCells = cells;
+          cells.forEach(cell => {
+            const cellElem = canvas.querySelector(`.cell[data-x="${cell.x}"][data-y="${cell.y}"]`);
+            if (cellElem) {
+              cellElem.textContent = q.answer[index];
+              cellElem.classList.add('filled');
+              cellElem.dataset.wordId = q.id;
+              cellElem.dataset.answerIndex = index;
+              cellElem.style.color = '#ff6b6b';
+            }
+          });
+        });
+      };
+</script>
+      generateBoard = (questions) => {
+        const canvas = document.getElementById('board-canvas');
+        if (!canvas) return;
+        let maxX = 0, maxY = 0;
+        questions.forEach(q => { if (q.orientation === 'horizontal') maxX = Math.max(maxX, q.x + q.length); else maxY = Math.max(maxY, q.y + q.length); });
+        const boardWidth = Math.max(15, maxX + 2);
+        const boardHeight = Math.max(15, maxY + 2);
+        canvas.style.gridTemplateColumns = `repeat(${boardWidth}, 1fr)`;
+        canvas.style.gridTemplateRows = `repeat(${boardHeight}, 1fr)`;
+        canvas.innerHTML = '';
+        for (let y = 0; y < boardHeight; y++) {
+          for (let x = 0; x < boardWidth; x++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell empty';
+            cell.dataset.x = x;
+            cell.dataset.y = y;
+            cell.tabIndex = 0;
+            cell.addEventListener('click', () => handleCellClick(x, y));
+            cell.addEventListener('keydown', (e) => { if (e.key === 'Backspace') handleBackspace(); if (e.key === 'Enter') checkAnswer(); });
+            canvas.appendChild(cell);
+          }
+        }
+        placeWords(questions, canvas, boardWidth, boardHeight);
+        gameState.boardWidth = boardWidth;
+        gameState.boardHeight = boardHeight;
+      };
+</script>
+      startLevel = (level) => {
+        if (level > 1) {
+          const prevCompleted = localStorage.getItem(`tts-level-${level-1}-completed`) === 'true';
+          if (!prevCompleted) { alert('Level sebelumnya harus selesai dulu!'); return; }
+        }
+        gameState.currentLevel = level;
+        gameState.selectedWord = null;
+        gameState.selectedCells = [];
+        const levelQuestions = allQuestions.filter(q => q.level === level);
+        gameState.currentQuestions = levelQuestions;
+        if (level > 1) localStorage.setItem(`tts-level-${level-1}-completed`, 'true');
+        setupLevelSelector();
+        generateBoard(levelQuestions);
+        const gameBoard = document.getElementById('game-board');
+        const levelSelector = document.querySelector('.level-selector');
+        if (gameBoard && levelSelector) { gameBoard.style.display = 'block'; levelSelector.style.display = 'none'; }
+        const boardTitle = document.getElementById('board-title');
+        if (boardTitle) boardTitle.textContent = `Level ${level} - Tebak Kata`;
+        initHints();
+        renderCells();
+      };
+</script>
+      setupLevelSelector = () => {
+        const selector = document.getElementById('level-selector');
+        if (!selector) return;
+        let html = '';
+        for (let i = 1; i <= 5; i++) {
+          const levelData = getLevelData(i);
+          const isCompleted = localStorage.getItem(`tts-level-${i}-completed`) === 'true';
+          const isUnlocked = i === 1 || (i > 1 && localStorage.getItem(`tts-level-${i-1}-completed`) === 'true');
+          const isActive = gameState.currentLevel === i;
+          let cardClass = 'level-card';
+          let lockHtml = '';
+          if (isCompleted) cardClass += ' completed';
+          else if (isUnlocked && !isActive) cardClass += ' active';
+          else { cardClass += ' locked'; lockHtml = '<div class="lock">⛓</div>'; }
+          html += `<div class="${cardClass}" data-level="${i}" onclick="startLevel(${i})" ${!isUnlocked ? 'style="pointer-events: none;"' : ''}>${lockHtml}<div class="card-content"><div class="level-number">Level ${i}</div><div class="level-desc">${levelData.desc}</div><div class="question-count">${levelData.questions} soal</div></div></div>`;
+        }
+        selector.innerHTML = html;
+      };
+</script>
+      playSound = (sound) => {
+        if (gameState.muted) return;
+        if (sound && typeof sound === 'function') sound();
+      };
+</script>
+      createOscillator = (frequency, duration, inverted = false) => {
+        return () => {
+          if (!gameState.audioContext) return;
+          try {
+            const oscillator = gameState.audioContext.createOscillator();
+            const gainNode = gameState.audioContext.createGain();
+            oscillator.type = inverted ? 'sawtooth' : 'sine';
+            oscillator.frequency.value = frequency;
+            gainNode.gain.value = 0.3;
+            gainNode.gain.setTargetAtTime(0.3, gameState.audioContext.currentTime, 0.01);
+            oscillator.connect(gainNode);
+            gainNode.connect(gameState.audioContext.destination);
+            oscillator.start(gameState.audioContext.currentTime);
+            oscillator.stop(gameState.audioContext.currentTime + duration);
+          } catch (e) { /* ignore */ }
+        };
+      };
+</script>
+      createSounds = () => {
+        sounds.click = createOscillator(200, 0.1);
+        sounds.correct = createOscillator(440, 0.2);
+        sounds.wrong = createOscillator(200, 0.1, true);
+        sounds.hint = createOscillator(330, 0.15);
+        sounds.muteToggle = createOscillator(150, 0.1);
+      };
+</script>
+      initAudio = () => {
+        try { gameState.audioContext = new (window.AudioContext || window.webkitAudioContext)(); createSounds(); } catch (e) { console.error(e); }
+      };
+</script>
+      saveState = () => {
+        localStorage.setItem('tts-game-state', JSON.stringify({ currentLevel: gameState.currentLevel, score: gameState.score, hintsUsed: gameState.hintsUsed, muted: gameState.muted }));
+      };
+</script>
+      loadSavedState = () => {
+        const saved = localStorage.getItem('tts-game-state');
+        if (saved) {
+          try { const parsed = JSON.parse(saved); gameState.currentLevel = parsed.currentLevel || 1; gameState.score = parsed.score || 0; gameState.hintsUsed = parsed.hintsUsed || 0; gameState.muted = parsed.muted || false; } catch (e) { console.error(e); }
+        }
+      };
+</script>
+      initGame = () => {
+        loadSavedState();
+        setupLevelSelector();
+        if (gameState.currentLevel >= 1 && gameState.currentLevel <= 5) startLevel(gameState.currentLevel);
+        gameState.initialized = true;
+      };
+</script>
+      const getLevelData = (level) => {
+        const levelMap = {
+          1: { desc: 'Ibukota provinsi, Pahlawan, Makanan khas', questions: 3 },
+          2: { desc: 'Ibukota, Pahlawan, Makanan, Sungai, Mata uang', questions: 6 },
+          3: { desc: 'Hewan, Alat musik, Lagu, Presiden, Pahlawan, Pulau', questions: 9 },
+          4: { desc: 'Ibukota, Mata uang, Makanan, Sungai, Hewan, Alat musik, Hari', questions: 12 },
+          5: { desc: 'Ibukota, Tanaman, Lagu, Presiden, Makanan, Sungai, Hewan, Alat musik, Hari', questions: 15 }
+        };
+        return levelMap[level] || levelMap[1];
+      };
+</script>
+      // Game data and state
+      let gameState = { currentLevel: 1, currentQuestions: [], selectedWord: null, selectedCells: [], score: 0, hintsUsed: 0, totalHints: 100, muted: false, audioContext: null, initialized: false };
+      const allQuestions = [
+        { id: 1, level: 1, question: "Ibota provinsi Jawa Tengah", answer: "SEMARANG", clueType: "ibukota", orientation: "horizontal", x: 0, y: 0, length: 8 },
+        { id: 2, level: 1, question: "Pahlawan nasional lahir di Jawa Timur", answer: "SUSILO BOWO", clueType: "pahlawan", orientation: "vertical", x: 5, y: 0, length: 11 },
+        { id: 3, level: 1, question: "Makanan khas Jawa Barat", answer: "NASI LIMAK", clueType: "makanan", orientation: "horizontal", x: 0, y: 5, length: 9 }
+      ];
+</script>
+<style>
+  :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  h1 { font-size: 2rem; margin-bottom: 8px; }
+  .subtitle { color: var(--muted); font-size: 0.9rem; }
+  .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
+  .level-card.locked { opacity: 0.5; }
+  .level-card.locked .card-content { pointer-events: none; }
+  .level-card.active { border-color: var(--accent); }
+  .level-card.completed { border-color: var(--success); }
+  .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
+  .level-card.locked .lock { opacity: 1; }
+  .level-card.active .lock { opacity: 0; }
+  .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
+  .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+  .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
+  .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
+  .board-canvas { display: grid; gap: 2px; background: var(--bg); }
+  .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
+  .cell.empty { background: transparent; }
+  .cell.filled { background: var(--hint-yellow); color: var(--bg); }
+  .cell.cursor { background: var(--accent); color: white; }
+  .cell.correct { background: var(--success); color: white; }
+  .cell.locked-cell { background: var(--lock); color: var(--muted); }
+  .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+  .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+  .btn:hover:not(:disabled) { opacity: 0.9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
+  .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
+  .hint-count { color: var(--muted); font-size: 0.85rem; }
+  .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+  .answer-check { text-align: center; margin: 20px 0; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+  .overlay.active { opacity: 1; visibility: visible; }
+  .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
+  .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
+  .overlay-message { margin: 15px 0; font-size: 1.2rem; }
+  #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
+  #mute-btn:hover { border-color: var(--accent); }
+  .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
+  .level-complete.show { opacity: 1; visibility: visible; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+</style>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teka-Teki Silang Indonesia</title>
+</head>
+<body>
+  <div class="container">
+    <h1>Teka-Teki Silang Indonesia</h1>
+    <div id="level-selector"></div>
+    <div id="game-board" style="display: none;"></div>
+    <div id="game-over-overlay" style="display: none;"></div>
+  </div>
+</body>
+</html>
