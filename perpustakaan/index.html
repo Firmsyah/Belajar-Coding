@@ -677,6 +677,17 @@
             render();
         }
 
+        async function loadBooks() {
+            const { data, error } = await sb.from('buku').select('*').order('dibuat', { ascending: false });
+            if (error) msgErr(error.message);
+            else {
+                books = data || [];
+                populateCats();
+                handleHashChange();
+                render();
+            }
+        }
+
         async function loadLoans() {
             if (!user || isAdmin) {
                 loans = [];
