@@ -147,6 +147,16 @@
             </div>
         </div>
 
+        <!-- TAB ARSIP (ADMIN) -->
+        <div id="viewArsip" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+            <h2 class="font-bold text-slate-800 mb-4">Arsip Buku</h2>
+            <table class="w-full text-left">
+                <thead><tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50"><th class="p-3">Judul</th><th class="p-3">Kategori</th><th class="p-3 text-right">Aksi</th></tr></thead>
+                <tbody id="arsipTable" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+            <div id="emptyArsip" class="hidden text-center py-8 text-slate-500">Arsip kosong.</div>
+        </div>
+
         <!-- TAB PINJAMAN SAYA (MEMBER) -->
         <div id="viewPinjaman" class="hidden space-y-6">
             <h2 class="font-bold text-slate-800 text-lg">Pinjaman Saya</h2>
@@ -160,6 +170,8 @@
             <div id="messagesList" class="space-y-3"></div>
             <div id="emptyMessages" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Tidak ada pesan.</div>
         </div>
+    </main>
+
     <!-- Modal Ajukan Pinjam -->
     <div id="loanModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
@@ -981,6 +993,9 @@
         }
 
         function render() {
+            if (tab === 'katalog' && document.getElementById('viewDetail').classList.contains('hidden')) {
+                document.getElementById('viewKatalog').classList.remove('hidden');
+            }
             if (tab === 'katalog') renderKatalog();
             else if (tab === 'kelola' && isAdmin) renderKelola();
             else if (tab === 'arsip' && isAdmin) renderArsip();
