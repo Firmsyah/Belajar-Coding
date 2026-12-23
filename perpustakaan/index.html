@@ -19,6 +19,7 @@
             <div class="flex items-center space-x-3">
                 <button id="btnEditModeToggle" onclick="toggleEditMode()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm"><i class="fa-solid fa-pen-to-square mr-1"></i> Mode Edit</button>
                 <button id="btnSaveEditMode" onclick="saveEditMode()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm"><i class="fa-solid fa-check mr-1"></i> Save Changes</button>
+                <img id="headerAvatar" alt="" class="hidden w-8 h-8 rounded-full object-cover border-2 border-indigo-300">
                 <span id="userDisplay" class="text-xs text-indigo-200 hidden sm:inline"></span>
                 <button id="btnProfile" onclick="openProfileModal()" class="bg-indigo-600 hover:bg-indigo-800 px-3 py-1.5 rounded-lg text-xs font-medium border border-indigo-500 hidden"><i class="fa-solid fa-user-gear mr-1"></i> Profil</button>
                 <div id="guestAuthButtons" class="flex items-center space-x-2">
@@ -55,7 +56,7 @@
         <div id="viewKatalog" class="space-y-6">
             <div id="memberGreeting" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between">
                 <div class="flex items-center">
-                    <i class="fa-solid fa-user mr-2 text-indigo-600"></i><span id="memberGreetingText"></span>
+                    <img id="greetingAvatar" alt="" class="hidden w-7 h-7 rounded-full object-cover mr-2"><i id="greetingIcon" class="fa-solid fa-user mr-2 text-indigo-600"></i><span id="memberGreetingText"></span>
                 </div>
                 <button onclick="closeGreeting()" class="text-indigo-400 hover:text-indigo-700 font-bold px-2">&times;</button>
             </div>
@@ -296,7 +297,14 @@
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Lengkap</label>
                     <input type="text" id="profileNama" placeholder="Nama Anda" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
                 </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Simpan</button>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Foto Profil (link gambar, boleh kosong)</label>
+                    <div class="flex items-center space-x-3">
+                        <img id="profileFotoPreview" alt="" class="hidden w-12 h-12 rounded-full object-cover border border-slate-200">
+                        <input type="text" id="profileFoto" oninput="previewProfileFoto()" placeholder="https://example.com/foto.jpg" class="flex-1 px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Save</button>
             </form>
         </div>
     </div>
@@ -359,10 +367,22 @@
             const greetingText = document.getElementById('memberGreetingText');
             if (!greeting || !greetingText) return;
 
-            if (user && !isAdmin && !isGreetingClosed) {
-                const displayName = (userProfile && userProfile.nama && userProfile.nama.trim()) ? userProfile.nama.trim() : user.email.split('@')[0];
+            const foto = userProfile && userProfile.foto_url ? userProfile.foto_url.trim() : '';
+            const headerAvatar = document.getElementById('headerAvatar');
+            if (headerAvatar) {
+                headerAvatar.src = foto;
+                headerAvatar.classList.toggle('hidden', !foto);
+            }
+            const displayName = user ? ((userProfile && userProfile.nama && userProfile.nama.trim()) ? userProfile.nama.trim() : user.email.split('@')[0]) : '';
+            const userDisplay = document.getElementById('userDisplay');
+            if (userDisplay && user) userDisplay.textContent = displayName;
+            if (user && !isGreetingClosed) {
                 greeting.classList.remove('hidden');
                 greetingText.textContent = `Halo, ${displayName}`;
+                const gAv = document.getElementById('greetingAvatar');
+                const gIcon = document.getElementById('greetingIcon');
+                if (gAv) { gAv.src = foto; gAv.classList.toggle('hidden', !foto); }
+                if (gIcon) gIcon.classList.toggle('hidden', !!foto);
             } else {
                 greeting.classList.add('hidden');
             }
@@ -378,7 +398,16 @@
             if (!user) return;
             document.getElementById('profileEmail').value = user.email || '';
             document.getElementById('profileNama').value = userProfile?.nama || '';
+            document.getElementById('profileFoto').value = userProfile?.foto_url || '';
+            previewProfileFoto();
             document.getElementById('profileModal').classList.remove('hidden');
+        }
+
+        function previewProfileFoto() {
+            const url = document.getElementById('profileFoto').value.trim();
+            const img = document.getElementById('profileFotoPreview');
+            img.src = url;
+            img.classList.toggle('hidden', !url);
         }
 
         function closeProfileModal() {
@@ -389,12 +418,14 @@
             e.preventDefault();
             if (!user) return;
             const nama = document.getElementById('profileNama').value.trim();
-            const { error } = await sb.from('profil').update({ nama }).eq('id', user.id);
+            const foto_url = document.getElementById('profileFoto').value.trim();
+            const { error } = await sb.from('profil').upsert({ id: user.id, email: user.email, nama, foto_url }, { onConflict: 'id' });
             if (error) {
                 msgErr(error.message);
             } else {
                 if (!userProfile) userProfile = { id: user.id };
                 userProfile.nama = nama;
+                userProfile.foto_url = foto_url;
                 closeProfileModal();
                 updateGreetingDisplay();
                 msgOk('Profil disimpan');
@@ -422,11 +453,13 @@
             isEditMode = false;
             document.getElementById('btnSaveEditMode').classList.add('hidden');
             document.getElementById('btnEditModeToggle').classList.remove('hidden');
-            document.getElementById('adminNav').classList.add('hidden');
+            document.getElementById('adminNav').classList.remove('hidden');
+            document.getElementById('tabKelolaBtn').classList.add('hidden');
+            document.getElementById('tabArsipBtn').classList.add('hidden');
             if (editingId) {
                 switchTab('katalog');
                 openDetail(editingId);
-            } else if (tab !== 'katalog') {
+            } else if (tab === 'kelola' || tab === 'arsip') {
                 switchTab('katalog');
             }
             render();
@@ -542,7 +575,7 @@
             const btnLogout = document.getElementById('btnLogout');
             if (btnLogout) btnLogout.classList.toggle('hidden', !user);
             const btnProfile = document.getElementById('btnProfile');
-            if (btnProfile) btnProfile.classList.toggle('hidden', !user || isAdmin);
+            if (btnProfile) btnProfile.classList.toggle('hidden', !user);
 
             const tabPinjamanBtn = document.getElementById('tabPinjamanBtn');
             const tabPesanBtn = document.getElementById('tabPesanBtn');
@@ -580,6 +613,7 @@
                 await loadLoans();
                 await loadMessages();
             } else if (isAdmin) {
+                await upsertProfile(user);
                 await loadAdminData();
             } else {
                 userProfile = null;
@@ -1485,7 +1519,7 @@
         }
 
         function renderAnggotaAdmin() {
-            const list = adminProfiles;
+            const list = adminProfiles.filter(p => p.email !== ADMIN_EMAIL);
             document.getElementById('emptyAnggota').classList.toggle('hidden', list.length > 0);
             document.getElementById('anggotaList').innerHTML = list.map(p => {
                 const email = p.email || '-';
