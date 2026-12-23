@@ -467,8 +467,8 @@ function paint(){
     div.querySelector('.letter').textContent = cell.letter;
     div.classList.toggle('in-word', inWord.has(div.dataset.key));
     div.classList.toggle('cursor', cursorCell === cell);
-    div.classList.toggle('hint', cell.hint && !cell.locked);
-    div.classList.toggle('correct', cell.locked);
+    div.classList.toggle('hint', cell.hint);
+    div.classList.toggle('correct', cell.locked && !cell.hint);
   });
   if (sel){
     $('clueHead').textContent =
