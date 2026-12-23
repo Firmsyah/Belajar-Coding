@@ -35,6 +35,9 @@
             <button onclick="switchTab('katalog')" id="tabKatalogBtn" class="py-3 font-medium text-sm text-indigo-600 border-b-2 border-indigo-600">Katalog</button>
             <button onclick="switchTab('kelola')" id="tabKelolaBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Kelola Buku</button>
             <button onclick="switchTab('arsip')" id="tabArsipBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Arsip</button>
+            <button onclick="switchTab('permintaan')" id="tabPermintaanBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent relative">Permintaan <span id="permintaanBadge" class="hidden absolute top-2 -right-3 bg-rose-500 text-white rounded-full text-[10px] px-1.5 py-0.2 font-bold">0</span></button>
+            <button onclick="switchTab('anggota')" id="tabAnggotaBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Anggota</button>
+            <button onclick="switchTab('pengumuman')" id="tabPengumumanBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Kirim Pengumuman</button>
             <button onclick="switchTab('pinjaman')" id="tabPinjamanBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Pinjaman Saya</button>
             <button onclick="switchTab('pesan')" id="tabPesanBtn" class="hidden py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent relative">Pesan <span id="msgBadge" class="hidden absolute top-2 -right-3 bg-rose-500 text-white rounded-full text-[10px] px-1.5 py-0.2 font-bold">0</span></button>
         </div>
@@ -164,11 +167,65 @@
             <div id="emptyLoans" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Belum ada riwayat peminjaman.</div>
         </div>
 
+        <!-- TAB PERMINTAAN (ADMIN) -->
+        <div id="viewPermintaan" class="hidden space-y-8">
+            <h2 class="font-bold text-slate-800 text-lg">Kelola Permintaan & Peminjaman</h2>
+            <div class="space-y-4">
+                <h3 class="font-semibold text-slate-700 text-md border-b pb-2"><i class="fa-solid fa-clock-rotate-left mr-2 text-amber-600"></i>Menunggu Persetujuan</h3>
+                <div id="adminMenungguList" class="space-y-3"></div>
+                <div id="emptyAdminMenunggu" class="hidden text-center py-6 bg-white rounded-xl border border-slate-200 text-slate-500 text-sm">Tidak ada permintaan menunggu persetujuan.</div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="font-semibold text-slate-700 text-md border-b pb-2"><i class="fa-solid fa-rotate-left mr-2 text-purple-600"></i>Menunggu Acc Pengembalian</h3>
+                <div id="adminMenungguKembaliList" class="space-y-3"></div>
+                <div id="emptyAdminMenungguKembali" class="hidden text-center py-6 bg-white rounded-xl border border-slate-200 text-slate-500 text-sm">Tidak ada permintaan pengembalian.</div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="font-semibold text-slate-700 text-md border-b pb-2"><i class="fa-solid fa-book-open mr-2 text-emerald-600"></i>Sedang Dipinjam</h3>
+                <div id="adminSedangDipinjamList" class="space-y-3"></div>
+                <div id="emptyAdminSedangDipinjam" class="hidden text-center py-6 bg-white rounded-xl border border-slate-200 text-slate-500 text-sm">Tidak ada peminjaman aktif.</div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="font-semibold text-slate-700 text-md border-b pb-2"><i class="fa-solid fa-list-check mr-2 text-slate-600"></i>Riwayat Ringkas</h3>
+                <div id="adminRiwayatList" class="space-y-3"></div>
+                <div id="emptyAdminRiwayat" class="hidden text-center py-6 bg-white rounded-xl border border-slate-200 text-slate-500 text-sm">Belum ada riwayat.</div>
+            </div>
+        </div>
+
+        <!-- TAB ANGGOTA (ADMIN) -->
+        <div id="viewAnggota" class="hidden space-y-6">
+            <h2 class="font-bold text-slate-800 text-lg">Daftar Anggota Perpustakaan</h2>
+            <div id="anggotaList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div id="emptyAnggota" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Belum ada anggota.</div>
+        </div>
+
+        <!-- TAB PENGUMUMAN (ADMIN) -->
+        <div id="viewPengumuman" class="hidden space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm max-w-2xl mx-auto">
+                <h2 class="font-bold text-slate-800 text-lg mb-4"><i class="fa-solid fa-bullhorn mr-2 text-indigo-600"></i>Kirim Pengumuman ke Semua Member</h2>
+                <form onsubmit="handleKirimPengumuman(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Judul Pengumuman *</label>
+                        <input type="text" id="pengumumanJudul" required placeholder="Contoh: Peraturan Baru Peminjaman" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Isi Pesan / Pengumuman *</label>
+                        <textarea id="pengumumanIsi" rows="5" required placeholder="Tulis isi pengumuman di sini..." class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-medium shadow-sm flex items-center justify-center">
+                        <i class="fa-solid fa-paper-plane mr-2"></i> Kirim ke Semua Member
+                    </button>
+                </form>
+            </div>
         <!-- TAB PESAN (MEMBER) -->
         <div id="viewPesan" class="hidden space-y-6">
             <h2 class="font-bold text-slate-800 text-lg">Pesan Masuk</h2>
             <div id="messagesList" class="space-y-3"></div>
             <div id="emptyMessages" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Tidak ada pesan.</div>
+        </div>
         </div>
     </main>
 
@@ -258,6 +315,9 @@
         let messages = [];
         let selectedLoanId = null;
         let selectedMessageId = null;
+        let adminLoans = [];
+        let adminProfiles = [];
+        let selectedMemberId = null;
 
         async function upsertProfile(u) {
             if (!u) return;
@@ -477,8 +537,15 @@
 
             const tabPinjamanBtn = document.getElementById('tabPinjamanBtn');
             const tabPesanBtn = document.getElementById('tabPesanBtn');
+            const tabPermintaanBtn = document.getElementById('tabPermintaanBtn');
+            const tabAnggotaBtn = document.getElementById('tabAnggotaBtn');
+            const tabPengumumanBtn = document.getElementById('tabPengumumanBtn');
+
             if (tabPinjamanBtn) tabPinjamanBtn.classList.toggle('hidden', !user || isAdmin);
             if (tabPesanBtn) tabPesanBtn.classList.toggle('hidden', !user || isAdmin);
+            if (tabPermintaanBtn) tabPermintaanBtn.classList.toggle('hidden', !isAdmin);
+            if (tabAnggotaBtn) tabAnggotaBtn.classList.toggle('hidden', !isAdmin);
+            if (tabPengumumanBtn) tabPengumumanBtn.classList.toggle('hidden', !isAdmin);
 
             const btnEditModeToggle = document.getElementById('btnEditModeToggle');
             const btnSaveEditMode = document.getElementById('btnSaveEditMode');
@@ -503,18 +570,24 @@
                 await upsertProfile(user);
                 await loadLoans();
                 await loadMessages();
+            } else if (isAdmin) {
+                await loadAdminData();
             } else {
                 userProfile = null;
                 loans = [];
                 messages = [];
+                adminLoans = [];
+                adminProfiles = [];
                 if (!user) isGreetingClosed = false;
                 updateGreetingDisplay();
                 renderPinjaman();
                 renderPesan();
                 updateMsgBadge();
+                updatePermintaanBadge();
             }
 
             if (!isAdmin && !isEditMode && tab !== 'katalog' && tab !== 'pinjaman' && tab !== 'pesan') switchTab('katalog');
+            if (isAdmin && ['pinjaman', 'pesan'].includes(tab)) switchTab('katalog');
             render();
         }
 
@@ -678,14 +751,18 @@
             tab = t;
             document.getElementById('viewDetail').classList.add('hidden');
             if (window.location.hash.startsWith('#buku/')) window.location.hash = '';
-            ['katalog', 'kelola', 'arsip', 'pinjaman', 'pesan'].forEach(x => {
-                document.getElementById('view' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== t);
+            ['katalog', 'kelola', 'arsip', 'permintaan', 'anggota', 'pengumuman', 'pinjaman', 'pesan'].forEach(x => {
+                const el = document.getElementById('view' + x.charAt(0).toUpperCase() + x.slice(1));
+                if (el) el.classList.toggle('hidden', x !== t);
                 const btn = document.getElementById('tab' + x.charAt(0).toUpperCase() + x.slice(1) + 'Btn');
                 if (btn) {
                     const wasHidden = btn.classList.contains('hidden');
-                    btn.className = (x === t ? "py-3 font-medium text-sm text-indigo-600 border-b-2 border-indigo-600" : "py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent") + (x === 'pesan' ? ' relative' : '') + (wasHidden ? ' hidden' : '');
+                    btn.className = (x === t ? "py-3 font-medium text-sm text-indigo-600 border-b-2 border-indigo-600" : "py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent") + (['pesan', 'permintaan'].includes(x) ? ' relative' : '') + (wasHidden ? ' hidden' : '');
                 }
             });
+            if (isAdmin && ['permintaan', 'anggota', 'pengumuman'].includes(t)) {
+                loadAdminData();
+            }
             render();
         }
 
@@ -1134,6 +1211,120 @@
             document.getElementById('bookId').value = b.id;
             document.getElementById('fJudul').value = b.judul || '';
             document.getElementById('fPenulis').value = b.penulis || '';
+            document.getElementById('fKategori').value = b.kategori || 'Novel';
+            selectedGenres = new Set(b.genre ? b.genre.split(',').map(x => x.trim()).filter(Boolean) : []);
+            renderGenreChips([...selectedGenres]);
+            document.getElementById('fSampul').value = b.sampul_url || b.sampul || '';
+            previewCover();
+            document.getElementById('fDeskripsi').value = b.deskripsi || '';
+            document.getElementById('fStok').value = b.stok || 1;
+            document.getElementById('formTitle').textContent = 'Edit Buku';
+            switchTab('kelola');
+        }
+        // --- ADMIN PERMINTAAN, ANGGOTA, & PENGUMUMAN FUNCTIONS ---
+        async function loadAdminData() {
+            if (!isAdmin) return;
+            const { data: loanData, error: loanErr } = await sb.from('peminjaman').select('*').order('diajukan', { ascending: false });
+            if (!loanErr) adminLoans = loanData || [];
+
+            const { data: profData, error: profErr } = await sb.from('profil').select('*');
+            if (!profErr) adminProfiles = profData || [];
+
+            updatePermintaanBadge();
+            if (tab === 'permintaan') renderPermintaanAdmin();
+            if (tab === 'anggota') renderAnggotaAdmin();
+        }
+
+        function updatePermintaanBadge() {
+            const badge = document.getElementById('permintaanBadge');
+            if (!badge) return;
+            const count = adminLoans.filter(l => l.status === 'menunggu' || l.status === 'menunggu_kembali').length;
+            badge.textContent = count;
+            badge.classList.toggle('hidden', count === 0);
+        }
+
+        function getMemberInfo(email) {
+            const prof = adminProfiles.find(p => p.email && p.email.toLowerCase() === email.toLowerCase());
+            const nama = (prof && prof.nama && prof.nama.trim()) ? prof.nama.trim() : email.split('@')[0];
+            return { nama, email };
+        }
+
+        async function actSetujuiPinjaman(loanId) {
+            if (!isAdmin) return;
+            const { error } = await sb.rpc('setujui_pinjaman', { p_loan_id: loanId });
+            if (error) {
+                msgErr(error.message);
+            } else {
+                msgOk('Peminjaman disetujui');
+                await loadBooks();
+                await loadAdminData();
+            }
+        }
+
+        async function actTolakPinjaman(loanId) {
+            if (!isAdmin) return;
+            const alasan = prompt('Masukkan alasan penolakan (opsional):', '');
+            if (alasan === null) return;
+            const { error } = await sb.rpc('tolak_pinjaman', { p_loan_id: loanId, p_alasan: alasan || '' });
+            if (error) {
+                msgErr(error.message);
+            } else {
+                msgOk('Peminjaman ditolak');
+                await loadBooks();
+                await loadAdminData();
+            }
+        }
+
+        async function actKembalikanPinjaman(loanId) {
+            if (!isAdmin) return;
+        function renderPermintaanAdmin() {
+            const menungguList = adminLoans.filter(l => l.status === 'menunggu');
+            const menungguKembaliList = adminLoans.filter(l => l.status === 'menunggu_kembali');
+            const sedangDipinjamList = adminLoans.filter(l => l.status === 'dipinjam');
+            const riwayatList = adminLoans.filter(l => ['selesai', 'ditolak', 'dibatalkan'].includes(l.status));
+
+            document.getElementById('emptyAdminMenunggu').classList.toggle('hidden', menungguList.length > 0);
+            document.getElementById('adminMenungguList').innerHTML = menungguList.map(l => {
+                const book = books.find(b => b.id == l.buku_id) || {};
+                const mInfo = getMemberInfo(l.member_email || '');
+                const stok = Number(book.stok) || 0;
+                const dipinjam = Number(book.dipinjam) || 0;
+                const sisaStok = stok - dipinjam;
+
+                return `
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-amber-100 text-amber-800 text-[10px] font-semibold px-2 py-0.5 rounded-full">Menunggu Persetujuan</span>
+                                <span class="text-xs text-slate-500">Diajukan: ${new Date(l.diajukan || l.created_at || Date.now()).toLocaleDateString('id-ID')}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm">${esc(l.buku_judul || book.judul || 'Buku')}</h4>
+                            <p class="text-xs text-slate-600"><i class="fa-solid fa-user mr-1 text-indigo-600"></i><b>${esc(mInfo.nama)}</b> (${esc(mInfo.email)})</p>
+                            <div class="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
+                                <span><i class="fa-solid fa-calendar mr-1"></i>Ambil: ${esc(l.tanggal_ambil || '-')}</span>
+                                <span><i class="fa-solid fa-clock mr-1"></i>Durasi: ${l.durasi} hari</span>
+                                <span><i class="fa-solid fa-box mr-1"></i>Sisa Stok: <b class="${sisaStok > 0 ? 'text-emerald-600' : 'text-rose-600'}">${sisaStok}</b></span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 w-full sm:w-auto justify-end">
+                            <button onclick="actSetujuiPinjaman('${l.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center"><i class="fa-solid fa-check mr-1"></i> Setujui</button>
+                            <button onclick="actTolakPinjaman('${l.id}')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center"><i class="fa-solid fa-xmark mr-1"></i> Tolak</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+            const { error } = await sb.rpc('kembalikan_pinjaman', { p_loan_id: loanId });
+            if (error) {
+                msgErr(error.message);
+            } else {
+                msgOk('Pengembalian dikonfirmasi');
+                await loadBooks();
+                await loadAdminData();
+            }
+        }
+
             document.getElementById('fKategori').value = b.kategori || '';
             
             selectedGenres.clear();
@@ -1156,6 +1347,164 @@
             document.getElementById('fStok').value = b.stok || 1;
             previewCover();
             document.getElementById('formTitle').textContent = 'Edit Buku: ' + b.judul;
+        function renderPermintaanAdminPart2() {
+            const menungguKembaliList = adminLoans.filter(l => l.status === 'menunggu_kembali');
+            const sedangDipinjamList = adminLoans.filter(l => l.status === 'dipinjam');
+            const riwayatList = adminLoans.filter(l => ['selesai', 'ditolak', 'dibatalkan'].includes(l.status));
+
+            document.getElementById('emptyAdminMenungguKembali').classList.toggle('hidden', menungguKembaliList.length > 0);
+            document.getElementById('adminMenungguKembaliList').innerHTML = menungguKembaliList.map(l => {
+                const book = books.find(b => b.id == l.buku_id) || {};
+                const mInfo = getMemberInfo(l.member_email || '');
+                return `
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-purple-100 text-purple-800 text-[10px] font-semibold px-2 py-0.5 rounded-full">Menunggu Pengembalian</span>
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm">${esc(l.buku_judul || book.judul || 'Buku')}</h4>
+                            <p class="text-xs text-slate-600"><i class="fa-solid fa-user mr-1 text-indigo-600"></i><b>${esc(mInfo.nama)}</b> (${esc(mInfo.email)})</p>
+                            <p class="text-xs text-slate-500"><i class="fa-solid fa-calendar-xmark mr-1"></i>Tenggat: ${esc(l.tenggat || '-')}</p>
+                        </div>
+                        <button onclick="actKembalikanPinjaman('${l.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center"><i class="fa-solid fa-check-double mr-1"></i> Acc Pengembalian</button>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('emptyAdminSedangDipinjam').classList.toggle('hidden', sedangDipinjamList.length > 0);
+            document.getElementById('adminSedangDipinjamList').innerHTML = sedangDipinjamList.map(l => {
+                const book = books.find(b => b.id == l.buku_id) || {};
+                const mInfo = getMemberInfo(l.member_email || '');
+                const tenggatDate = l.tenggat ? new Date(l.tenggat) : null;
+                const isOverdue = tenggatDate && tenggatDate < new Date();
+                return `
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-emerald-100 text-emerald-800 text-[10px] font-semibold px-2 py-0.5 rounded-full">Sedang Dipinjam</span>
+                                ${isOverdue ? '<span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Terlambat</span>' : ''}
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm">${esc(l.buku_judul || book.judul || 'Buku')}</h4>
+                            <p class="text-xs text-slate-600"><i class="fa-solid fa-user mr-1 text-indigo-600"></i><b>${esc(mInfo.nama)}</b> (${esc(mInfo.email)})</p>
+                            <p class="text-xs ${isOverdue ? 'text-rose-600 font-bold' : 'text-slate-500'}"><i class="fa-solid fa-calendar mr-1"></i>Tenggat: ${esc(l.tenggat || '-')}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('emptyAdminRiwayat').classList.toggle('hidden', riwayatList.length > 0);
+            document.getElementById('adminRiwayatList').innerHTML = riwayatList.slice(0, 10).map(l => {
+                const book = books.find(b => b.id == l.buku_id) || {};
+                const mInfo = getMemberInfo(l.member_email || '');
+                const statusColor = l.status === 'selesai' ? 'bg-slate-100 text-slate-700' : (l.status === 'ditolak' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700');
+                return `
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center text-xs">
+                        <div>
+                            <span class="${statusColor} px-2 py-0.5 rounded font-semibold text-[10px] mr-2">${esc(l.status)}</span>
+                            <span class="font-bold text-slate-800">${esc(l.buku_judul || book.judul || 'Buku')}</span> - ${esc(mInfo.nama)} (${esc(mInfo.email)})
+                            ${l.alasan_penolakan ? `<div class="text-rose-600 mt-0.5">Alasan: ${esc(l.alasan_penolakan)}</div>` : ''}
+                        </div>
+                        <span class="text-slate-400">${new Date(l.diajukan || l.created_at || Date.now()).toLocaleDateString('id-ID')}</span>
+                    </div>
+                `;
+        const originalRenderPermintaanAdmin = renderPermintaanAdmin;
+        renderPermintaanAdmin = function() {
+            originalRenderPermintaanAdmin();
+            renderPermintaanAdminPart2();
+        }
+
+        function renderAnggotaAdmin() {
+            const list = adminProfiles;
+            document.getElementById('emptyAnggota').classList.toggle('hidden', list.length > 0);
+            document.getElementById('anggotaList').innerHTML = list.map(p => {
+                const email = p.email || '-';
+                const nama = (p.nama && p.nama.trim()) ? p.nama.trim() : email.split('@')[0];
+                const tglDaftar = p.dibuat || p.created_at ? new Date(p.dibuat || p.created_at).toLocaleDateString('id-ID') : '-';
+                const memberLoans = adminLoans.filter(l => l.member_email && l.member_email.toLowerCase() === email.toLowerCase());
+                const activeLoans = memberLoans.filter(l => ['menunggu', 'disetujui', 'dipinjam', 'menunggu_kembali'].includes(l.status));
+                const totalHistory = memberLoans.length;
+                const isSelected = selectedMemberId === p.id;
+
+                return `
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base">${esc(nama)}</h3>
+                                <p class="text-xs text-slate-500">${esc(email)}</p>
+                                <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-calendar-days mr-1"></i>Terdaftar: ${tglDaftar}</p>
+                            </div>
+                            <button onclick="toggleMemberHistory('${p.id}')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-semibold border border-indigo-100 flex items-center">
+                                <i class="fa-solid fa-clock-rotate-left mr-1"></i> ${isSelected ? 'Tutup Riwayat' : 'Riwayat Pinjam'}
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                            <div class="bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-slate-500 block">Pinjaman Aktif</span>
+                                <span class="font-bold text-indigo-600 text-sm">${activeLoans.length}</span>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-slate-500 block">Total Riwayat</span>
+                                <span class="font-bold text-slate-700 text-sm">${totalHistory}</span>
+                            </div>
+                        </div>
+                        ${isSelected ? `
+                            <div class="pt-3 border-t border-slate-200 space-y-2">
+                                <h4 class="font-semibold text-xs text-slate-700 uppercase">Riwayat Pinjaman ${esc(nama)}:</h4>
+                                ${memberLoans.length === 0 ? '<p class="text-xs text-slate-400 italic">Belum ada riwayat peminjaman.</p>' : memberLoans.map(ml => {
+                                    return `
+                                        <div class="bg-slate-50 p-2.5 rounded-xl text-xs space-y-1">
+                                            <div class="flex justify-between items-center">
+                                                <span class="font-bold text-slate-800">${esc(ml.buku_judul || 'Buku')}</span>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-800">${esc(ml.status)}</span>
+                                            </div>
+                                            <div class="text-slate-500 flex justify-between">
+                                                <span>Ambil: ${esc(ml.tanggal_ambil || '-')}</span>
+                                                <span>Durasi: ${ml.durasi} hari</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleMemberHistory(id) {
+            if (selectedMemberId === id) {
+                selectedMemberId = null;
+            } else {
+                selectedMemberId = id;
+            }
+            renderAnggotaAdmin();
+        }
+
+        async function handleKirimPengumuman(e) {
+            e.preventDefault();
+            if (!isAdmin) return;
+            const judul = document.getElementById('pengumumanJudul').value.trim();
+            const isi = document.getElementById('pengumumanIsi').value.trim();
+            if (!judul || !isi) {
+                msgErr('Judul dan isi pengumuman wajib diisi');
+                return;
+            }
+
+            const { data, error } = await sb.rpc('kirim_pengumuman', { judul, isi });
+            if (error) {
+                msgErr(error.message);
+            } else {
+                const count = typeof data === 'number' ? data : (adminProfiles.length || 'semua');
+                msgOk(`Pengumuman berhasil dikirim ke ${count} member`);
+                document.getElementById('pengumumanJudul').value = '';
+                document.getElementById('pengumumanIsi').value = '';
+                switchTab('katalog');
+            }
+        }
+
+            }).join('');
+        }
+
             if (!document.getElementById('viewDetail').classList.contains('hidden')) {
                 backToCatalog();
             }
