@@ -82,6 +82,14 @@
                 <h2 id="formTitle" class="font-bold text-slate-800 mb-4">Tambah Buku Baru</h2>
                 <form id="bookForm" onsubmit="saveBook(event)" class="space-y-4">
                     <input type="hidden" id="bookId">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">URL Sampul (link gambar, boleh kosong)</label>
+                        <input type="text" id="fSampul" oninput="previewCover()" placeholder="https://example.com/gambar.jpg" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        <div id="coverPreviewContainer" class="mt-2 hidden flex items-center space-x-3 bg-slate-50 p-2 rounded-xl border border-slate-200 w-max">
+                            <span class="text-xs text-slate-500">Pratinjau Sampul:</span>
+                            <img id="coverPreviewImg" src="" alt="Pratinjau" class="w-[90px] sm:w-[110px] aspect-[2/3] object-cover object-center-top rounded-lg border border-slate-300" onerror="this.src='';">
+                        </div>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Judul Buku *</label>
@@ -123,21 +131,10 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">URL Sampul (link gambar, boleh kosong)</label>
-                        <input type="text" id="fSampul" oninput="previewCover()" placeholder="https://example.com/gambar.jpg" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-                        <div id="coverPreviewContainer" class="mt-2 hidden flex items-center space-x-3 bg-slate-50 p-2 rounded-xl border border-slate-200 w-max">
-                            <span class="text-xs text-slate-500">Pratinjau Sampul:</span>
-                            <img id="coverPreviewImg" src="" alt="Pratinjau" class="w-[90px] sm:w-[110px] aspect-[2/3] object-cover object-center-top rounded-lg border border-slate-300" onerror="this.src='';">
-                        </div>
-                    </div>
-                    <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Deskripsi</label>
                         <textarea id="fDeskripsi" rows="3" placeholder="Sinopsis atau deskripsi buku..." class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"></textarea>
                     </div>
-                    <div class="flex space-x-3 pt-2">
-                        <button type="submit" id="btnSaveBook" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-medium">Simpan Buku</button>
-                        <button type="button" id="btnCancel" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-sm">Batal</button>
-                    </div>
+                    <p class="text-xs text-slate-400 pt-1">Selesai mengedit? Klik tombol <b>Save Changes</b> di kanan atas untuk menyimpan.</p>
                 </form>
             </div>
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
@@ -218,6 +215,7 @@
         let isGreetingClosed = false;
         let isEditMode = false;
         let bannerTimeout = null;
+        let currentDetailId = null;
 
         async function upsertProfile(u) {
             if (!u) return;
@@ -298,9 +296,16 @@
             document.getElementById('btnSaveEditMode').classList.remove('hidden');
             document.getElementById('adminNav').classList.remove('hidden');
             render();
+            if (currentDetailId && !document.getElementById('viewDetail').classList.contains('hidden')) renderDetail(currentDetailId);
         }
 
-        function saveEditMode() {
+        async function saveEditMode() {
+            const judul = document.getElementById('fJudul').value.trim();
+            const editingId = document.getElementById('bookId').value;
+            if (judul || editingId) {
+                const ok = await saveBook({ preventDefault() {} });
+                if (!ok) return;
+            }
             isEditMode = false;
             document.getElementById('btnSaveEditMode').classList.add('hidden');
             document.getElementById('btnEditModeToggle').classList.remove('hidden');
@@ -412,6 +417,8 @@
             isAdmin = user && user.email === ADMIN_EMAIL;
             
             document.getElementById('userDisplay').textContent = user ? user.email : '';
+            const footerAdminBtn = document.getElementById('footerAdminBtn');
+            if (footerAdminBtn) footerAdminBtn.classList.toggle('hidden', !!user);
             const guestButtons = document.getElementById('guestAuthButtons');
             if (guestButtons) guestButtons.classList.toggle('hidden', !!user);
             const btnLogout = document.getElementById('btnLogout');
@@ -459,6 +466,7 @@
         }
 
         function renderDetail(id) {
+            currentDetailId = id;
             const b = books.find(x => x.id == id);
             if (!b || (b.arsip && !isAdmin)) {
                 backToCatalog();
@@ -518,10 +526,6 @@
 
                         ${isAdmin && isEditMode ? `
                             <div class="pt-6 border-t border-slate-200 flex flex-wrap items-center gap-3">
-                                <div class="space-x-2">
-                                    <button onclick="adjBorrow('${b.id}', -1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-medium" ${pinjam <= 0 ? 'disabled' : ''}>- Kembali</button>
-                                    <button onclick="adjBorrow('${b.id}', 1)" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-medium" ${sisa <= 0 ? 'disabled' : ''}>+ Pinjam</button>
-                                </div>
                                 <div class="space-x-2 ml-auto">
                                     <button onclick="editBook('${b.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-medium"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
                                     <button onclick="confirmArsip('${b.id}')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-medium"><i class="fa-solid fa-box-archive mr-1"></i> Arsipkan</button>
@@ -728,10 +732,6 @@
                                 ${isAdmin && isEditMode ? `
                                     <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
                                         <div class="space-x-1">
-                                            <button onclick="event.stopPropagation(); adjBorrow('${b.id}', -1)" class="px-2 py-1 bg-slate-100 rounded" ${pinjam <= 0 ? 'disabled' : ''}>-Kembali</button>
-                                            <button onclick="event.stopPropagation(); adjBorrow('${b.id}', 1)" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded" ${sisa <= 0 ? 'disabled' : ''}>+Pinjam</button>
-                                        </div>
-                                        <div class="space-x-1">
                                             <button onclick="event.stopPropagation(); editBook('${b.id}')" class="text-indigo-600" title="Edit"><i class="fa-solid fa-pen"></i></button>
                                             <button onclick="event.stopPropagation(); confirmArsip('${b.id}')" class="text-amber-600" title="Arsipkan"><i class="fa-solid fa-box-archive"></i></button>
                                         </div>
@@ -775,7 +775,7 @@
 
         async function saveBook(e) {
             e.preventDefault();
-            if (!isAdmin) return;
+            if (!isAdmin) return false;
             const id = document.getElementById('bookId').value;
             const judul = document.getElementById('fJudul').value.trim();
             const penulis = document.getElementById('fPenulis').value.trim();
@@ -785,14 +785,15 @@
             const deskripsi = document.getElementById('fDeskripsi').value.trim();
             const stok = parseInt(document.getElementById('fStok').value) || 1;
 
+            if (!judul) { msgErr('Judul buku wajib diisi'); return false; }
             if (id) {
                 const { error } = await sb.from('buku').update({ judul, penulis, kategori, genre, sampul_url, deskripsi, stok }).eq('id', id);
-                if (error) msgErr(error.message);
-                else { msgOk('Buku diperbarui'); resetForm(); loadBooks(); }
+                if (error) { msgErr(error.message); return false; }
+                msgOk('Buku diperbarui'); resetForm(); await loadBooks(); return true;
             } else {
                 const { error } = await sb.from('buku').insert([{ judul, penulis, kategori, genre, sampul_url, deskripsi, stok, dipinjam: 0, arsip: false }]);
-                if (error) msgErr(error.message);
-                else { msgOk('Buku ditambahkan'); resetForm(); loadBooks(); }
+                if (error) { msgErr(error.message); return false; }
+                msgOk('Buku ditambahkan'); resetForm(); await loadBooks(); return true;
             }
         }
 
@@ -824,8 +825,6 @@
             document.getElementById('fStok').value = b.stok || 1;
             previewCover();
             document.getElementById('formTitle').textContent = 'Edit Buku: ' + b.judul;
-            document.getElementById('btnSaveBook').textContent = 'Simpan Perubahan';
-            document.getElementById('btnCancel').classList.remove('hidden');
             if (!document.getElementById('viewDetail').classList.contains('hidden')) {
                 backToCatalog();
             }
@@ -840,8 +839,6 @@
             document.getElementById('coverPreviewContainer').classList.add('hidden');
             document.getElementById('coverPreviewImg').src = '';
             document.getElementById('formTitle').textContent = 'Tambah Buku Baru';
-            document.getElementById('btnSaveBook').textContent = 'Simpan Buku';
-            document.getElementById('btnCancel').classList.add('hidden');
         }
 
         async function adjBorrow(id, delta) {
@@ -879,7 +876,7 @@
         function esc(s) { if (!s) return ''; return s.replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t])); }
     </script>
     <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
-        &copy; Perpustakaan Online. <button onclick="openLoginModal()" class="text-slate-400 hover:text-slate-600 underline ml-2">Admin</button>
+        &copy; Perpustakaan Online. <button id="footerAdminBtn" onclick="openLoginModal()" class="text-slate-400 hover:text-slate-600 underline ml-2">Admin</button>
     </footer>
 
 
