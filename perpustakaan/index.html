@@ -18,7 +18,11 @@
             </div>
             <div class="flex items-center space-x-3">
                 <span id="userDisplay" class="text-xs text-indigo-200 hidden sm:inline"></span>
-                <button id="btnLogout" onclick="handleLogout()" class="bg-rose-600 hover:bg-rose-700 px-4 py-2 rounded-lg text-sm font-medium hidden">Logout</button>
+                <div id="guestAuthButtons" class="flex items-center space-x-2">
+                    <button onclick="openAuthModal('masuk')" class="bg-indigo-600 hover:bg-indigo-800 px-3 py-1.5 rounded-lg text-xs font-medium border border-indigo-500">Masuk</button>
+                    <button onclick="openAuthModal('daftar')" class="bg-white text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm">Daftar</button>
+                </div>
+                <button id="btnLogout" onclick="handleLogout()" class="bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg text-xs font-medium hidden">Logout</button>
             </div>
         </div>
     </header>
@@ -45,8 +49,11 @@
 
         <!-- TAB KATALOG -->
         <div id="viewKatalog" class="space-y-6">
+            <div id="memberGreeting" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center">
+                <i class="fa-solid fa-user mr-2 text-indigo-600"></i><span id="memberGreetingText"></span>
+            </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <input type="text" id="searchBox" oninput="render()" placeholder="Cari judul/penulis..." class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                <input type="text" id="searchBox" oninput="render()" placeholder="Cari judul/penulis/deskripsi..." class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                 <select id="catFilter" onchange="render()" class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                     <option value="">Semua Kategori</option>
                 </select>
@@ -56,6 +63,16 @@
             </div>
             <div id="booksGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
             <div id="emptyKatalog" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Tidak ada buku.</div>
+        </div>
+
+        <!-- VIEW DETAIL BUKU -->
+        <div id="viewDetail" class="hidden space-y-6">
+            <div>
+                <button onclick="backToCatalog()" class="inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Kembali ke Katalog
+                </button>
+            </div>
+            <div id="detailContent" class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm"></div>
         </div>
         <!-- TAB KELOLA (ADMIN) -->
         <div id="viewKelola" class="hidden space-y-6">
@@ -111,6 +128,10 @@
                             <img id="coverPreviewImg" src="" alt="Pratinjau" class="w-[90px] sm:w-[110px] aspect-[2/3] object-cover object-center-top rounded-lg border border-slate-300" onerror="this.src='';">
                         </div>
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Deskripsi</label>
+                        <textarea id="fDeskripsi" rows="3" placeholder="Sinopsis atau deskripsi buku..." class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"></textarea>
+                    </div>
                     <div class="flex space-x-3 pt-2">
                         <button type="submit" id="btnSaveBook" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-medium">Simpan Buku</button>
                         <button type="button" id="btnCancel" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-sm">Batal</button>
@@ -136,17 +157,21 @@
         </div>
     </main>
 
-    <!-- Login Modal -->
+    <!-- Auth Modal (Masuk / Daftar) -->
     <div id="loginModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="font-bold text-slate-800">Login Admin</h3>
-                <button onclick="closeLoginModal()" class="text-xl">&times;</button>
+                <div class="flex space-x-4 border-b border-slate-200 pb-2 flex-grow">
+                    <button id="authTabMasuk" onclick="switchAuthTab('masuk')" class="font-bold text-sm text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5">Masuk</button>
+                    <button id="authTabDaftar" onclick="switchAuthTab('daftar')" class="font-bold text-sm text-slate-500 pb-2 -mb-2.5">Daftar Akun</button>
+                </div>
+                <button onclick="closeLoginModal()" class="text-xl ml-4">&times;</button>
             </div>
-            <form onsubmit="login(event)" class="space-y-4">
+            
+            <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4 pt-2">
                 <input type="email" id="loginEmail" required placeholder="Email" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
                 <input type="password" id="loginPass" required placeholder="Password" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Masuk</button>
+                <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Masuk</button>
             </form>
         </div>
     </div>
@@ -174,7 +199,21 @@
             await checkAuth();
             await loadBooks();
             sb.auth.onAuthStateChange(async (_, s) => { await updateAuth(s); });
+            window.addEventListener('hashchange', handleHashChange);
+            handleHashChange();
         });
+
+        function handleHashChange() {
+            const hash = window.location.hash;
+            if (hash.startsWith('#buku/')) {
+                const bookId = hash.replace('#buku/', '');
+                if (books.length > 0) renderDetail(bookId);
+            } else {
+                if (document.getElementById('viewDetail') && !document.getElementById('viewDetail').classList.contains('hidden')) {
+                    backToCatalog();
+                }
+            }
+        }
 
         function renderGenreChips(customList = []) {
             const container = document.getElementById('genreChipsContainer');
@@ -217,6 +256,8 @@
             isAdmin = user && user.email === ADMIN_EMAIL;
             
             document.getElementById('userDisplay').textContent = user ? user.email : '';
+            const guestButtons = document.getElementById('guestAuthButtons');
+            if (guestButtons) guestButtons.classList.toggle('hidden', !!user);
             const btnLogout = document.getElementById('btnLogout');
             if (btnLogout) btnLogout.classList.toggle('hidden', !user);
             const adminNav = document.getElementById('adminNav');
@@ -224,21 +265,155 @@
             const notAdminNotice = document.getElementById('notAdminNotice');
             if (notAdminNotice) notAdminNotice.classList.toggle('hidden', !user || isAdmin);
 
+            const greeting = document.getElementById('memberGreeting');
+            const greetingText = document.getElementById('memberGreetingText');
+            if (greeting && greetingText) {
+                if (user && !isAdmin) {
+                    greeting.classList.remove('hidden');
+                    greetingText.textContent = `Halo, ${user.email}`;
+                } else {
+                    greeting.classList.add('hidden');
+                }
+            }
+
             if (!isAdmin && tab !== 'katalog') switchTab('katalog');
             render();
         }
 
-        function openLoginModal() { document.getElementById('loginModal').classList.remove('hidden'); }
-        function closeLoginModal() { document.getElementById('loginModal').classList.add('hidden'); }
+        function openDetail(id) {
+            window.location.hash = 'buku/' + id;
+            renderDetail(id);
+        }
 
-        async function login(e) {
+        function backToCatalog() {
+            window.location.hash = '';
+            document.getElementById('viewDetail').classList.add('hidden');
+            document.getElementById('viewKatalog').classList.remove('hidden');
+            if (isAdmin) document.getElementById('adminNav').classList.remove('hidden');
+        }
+
+        function renderDetail(id) {
+            const b = books.find(x => x.id == id);
+            if (!b) {
+                backToCatalog();
+                return;
+            }
+
+            document.getElementById('viewKatalog').classList.add('hidden');
+            document.getElementById('viewKelola').classList.add('hidden');
+            document.getElementById('viewArsip').classList.add('hidden');
+            document.getElementById('adminNav').classList.add('hidden');
+            document.getElementById('viewDetail').classList.remove('hidden');
+
+            const stok = Number(b.stok) || 0;
+            const pinjam = Number(b.dipinjam) || 0;
+            const sisa = stok - pinjam;
+            const ok = sisa > 0;
+            const sampulUrl = b.sampul_url || b.sampul || '';
+            const initial = (b.judul || 'B').charAt(0).toUpperCase();
+            const genresArr = b.genre ? b.genre.split(',').map(x => x.trim()).filter(Boolean) : [];
+            const deskripsi = b.deskripsi ? b.deskripsi.trim() : 'Belum ada deskripsi.';
+
+            document.getElementById('detailContent').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="flex justify-center md:justify-start">
+                        <div class="w-48 sm:w-56 aspect-[2/3] bg-slate-100 relative rounded-2xl overflow-hidden shadow-md flex items-center justify-center">
+                            ${sampulUrl ? `
+                                <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-4xl items-center justify-center hidden">${initial}</div>
+                            ` : `
+                                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-4xl flex items-center justify-center">${initial}</div>
+                            `}
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? 'Tersedia' : 'Habis dipinjam'}</span>
+                            <span class="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full font-medium">${esc(b.kategori || 'Umum')}</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">${esc(b.judul)}</h2>
+                        <p class="text-sm text-slate-600"><i class="fa-solid fa-user-pen mr-2 text-indigo-600"></i>${esc(b.penulis || '-')}</p>
+                        
+                        ${genresArr.length > 0 ? `
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                ${genresArr.map(g => `<span class="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-medium border border-indigo-100">${esc(g)}</span>`).join('')}
+                            </div>
+                        ` : ''}
+
+                        <div class="bg-slate-50 p-4 rounded-xl text-sm flex justify-between items-center max-w-sm border border-slate-200">
+                            <span class="text-slate-600 font-medium">Status Stok:</span>
+                            <span class="font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${sisa} tersedia / ${stok} total</span>
+                        </div>
+
+                        <div class="pt-2">
+                            <h4 class="text-xs font-semibold text-slate-600 uppercase mb-2">Deskripsi Buku</h4>
+                            <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${esc(deskripsi)}</div>
+                        </div>
+
+                        ${isAdmin ? `
+                            <div class="pt-6 border-t border-slate-200 flex flex-wrap items-center gap-3">
+                                <div class="space-x-2">
+                                    <button onclick="adjBorrow('${b.id}', -1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-medium" ${pinjam <= 0 ? 'disabled' : ''}>- Kembali</button>
+                                    <button onclick="adjBorrow('${b.id}', 1)" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-medium" ${sisa <= 0 ? 'disabled' : ''}>+ Pinjam</button>
+                                </div>
+                                <div class="space-x-2 ml-auto">
+                                    <button onclick="editBook('${b.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-medium"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
+                                    <button onclick="confirmArsip('${b.id}')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-medium"><i class="fa-solid fa-box-archive mr-1"></i> Arsipkan</button>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        let currentAuthMode = 'masuk';
+
+        function openAuthModal(mode) {
+            switchAuthTab(mode || 'masuk');
+            document.getElementById('loginModal').classList.remove('hidden');
+        }
+
+        function switchAuthTab(mode) {
+            currentAuthMode = mode;
+            const btnMasuk = document.getElementById('authTabMasuk');
+            const btnDaftar = document.getElementById('authTabDaftar');
+            const submitBtn = document.getElementById('authSubmitBtn');
+
+            if (mode === 'masuk') {
+                btnMasuk.className = "font-bold text-sm text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5";
+                btnDaftar.className = "font-bold text-sm text-slate-500 pb-2 -mb-2.5";
+                submitBtn.textContent = "Masuk";
+            } else {
+                btnDaftar.className = "font-bold text-sm text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5";
+                btnMasuk.className = "font-bold text-sm text-slate-500 pb-2 -mb-2.5";
+                submitBtn.textContent = "Daftar";
+            }
+        }
+
+        async function handleAuthSubmit(e) {
             e.preventDefault();
-            const { error } = await sb.auth.signInWithPassword({
-                email: document.getElementById('loginEmail').value,
-                password: document.getElementById('loginPass').value
-            });
-            if (error) msgErr(error.message);
-            else { closeLoginModal(); msgOk('Login berhasil'); }
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPass').value;
+
+            if (currentAuthMode === 'masuk') {
+                const { error } = await sb.auth.signInWithPassword({ email, password });
+                if (error) msgErr(translateAuthError(error.message));
+                else { closeLoginModal(); msgOk('Login berhasil'); }
+            } else {
+                const { error } = await sb.auth.signUp({ email, password });
+                if (error) msgErr(translateAuthError(error.message));
+                else { closeLoginModal(); msgOk('Pendaftaran berhasil dan langsung masuk'); }
+            }
+        }
+
+        function translateAuthError(msg) {
+            const lower = msg.toLowerCase();
+            if (lower.includes('invalid login credentials')) return 'Email atau password salah';
+            if (lower.includes('user already registered')) return 'Email sudah terdaftar, silakan masuk';
+            if (lower.includes('password should be at least')) return 'Password minimal 6 karakter';
+            if (lower.includes('email rate limit exceeded')) return 'Terlalu banyak permintaan, coba beberapa saat lagi';
+            return msg;
         }
 
         async function handleLogout() {
@@ -264,6 +439,7 @@
             else {
                 books = data || [];
                 populateCats();
+                handleHashChange();
                 render();
             }
         }
@@ -421,14 +597,15 @@
             const kategori = document.getElementById('fKategori').value.trim();
             const genre = [...selectedGenres].join(', ');
             const sampul_url = document.getElementById('fSampul').value.trim();
+            const deskripsi = document.getElementById('fDeskripsi').value.trim();
             const stok = parseInt(document.getElementById('fStok').value) || 1;
 
             if (id) {
-                const { error } = await sb.from('buku').update({ judul, penulis, kategori, genre, sampul_url, stok }).eq('id', id);
+                const { error } = await sb.from('buku').update({ judul, penulis, kategori, genre, sampul_url, deskripsi, stok }).eq('id', id);
                 if (error) msgErr(error.message);
                 else { msgOk('Buku diperbarui'); resetForm(); loadBooks(); }
             } else {
-                const { error } = await sb.from('buku').insert([{ judul, penulis, kategori, genre, sampul_url, stok, dipinjam: 0, arsip: false }]);
+                const { error } = await sb.from('buku').insert([{ judul, penulis, kategori, genre, sampul_url, deskripsi, stok, dipinjam: 0, arsip: false }]);
                 if (error) msgErr(error.message);
                 else { msgOk('Buku ditambahkan'); resetForm(); loadBooks(); }
             }
@@ -458,11 +635,15 @@
             renderGenreChips(customGenres);
 
             document.getElementById('fSampul').value = b.sampul_url || b.sampul || '';
+            document.getElementById('fDeskripsi').value = b.deskripsi || '';
             document.getElementById('fStok').value = b.stok || 1;
             previewCover();
             document.getElementById('formTitle').textContent = 'Edit Buku: ' + b.judul;
             document.getElementById('btnSaveBook').textContent = 'Simpan Perubahan';
             document.getElementById('btnCancel').classList.remove('hidden');
+            if (!document.getElementById('viewDetail').classList.contains('hidden')) {
+                backToCatalog();
+            }
             switchTab('kelola');
         }
 
