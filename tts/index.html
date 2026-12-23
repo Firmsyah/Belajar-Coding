@@ -1,633 +1,656 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teka-Teki Silang Indonesia</title>
-  <style>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teka-Teki Silang Indonesia</title>
-  <style>
-    :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
-    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
-    header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-    h1 { font-size: 2rem; margin-bottom: 8px; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; }
-    .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
-    .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
-    .level-card.locked { opacity: 0.5; }
-    .level-card.locked .card-content { pointer-events: none; }
-    .level-card.active { border-color: var(--accent); }
-    .level-card.completed { border-color: var(--success); }
-    .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
-    .level-card.locked .lock { opacity: 1; }
-    .level-card.active .lock { opacity: 0; }
-    .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
-    .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-    .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
-    .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
-    .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
-    .board-canvas { display: grid; gap: 2px; background: var(--bg); }
-    .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
-    .cell.empty { background: transparent; }
-    .cell.filled { background: var(--hint-yellow); color: var(--bg); }
-    .cell.cursor { background: var(--accent); color: white; }
-    .cell.correct { background: var(--success); color: white; }
-    .cell.locked-cell { background: var(--lock); color: var(--muted); }
-    .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
-    .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
-    .btn:hover:not(:disabled) { opacity: 0.9; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
-    .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
-    .hint-count { color: var(--muted); font-size: 0.85rem; }
-    .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-    .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
-    .answer-check { text-align: center; margin: 20px 0; }
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
-    .overlay.active { opacity: 1; visibility: visible; }
-    .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
-    .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
-    .overlay-message { margin: 15px 0; font-size: 1.2rem; }
-    #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
-    #mute-btn:hover { border-color: var(--accent); }
-    .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
-    .level-complete.show { opacity: 1; visibility: visible; }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>Teka-Teki Silang Indonesia</h1>
-    <div id="level-selector"></div>
-    <div id="game-board" style="display: none;"></div>
-    <div id="game-over-overlay" style="display: none;"></div>
-  </div>
-</body>
-</html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teka-Teki Silang Indonesia</title>
-  <style>
-    :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
-    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
-    header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-    h1 { font-size: 2rem; margin-bottom: 8px; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; }
-    .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
-    .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
-    .level-card.locked { opacity: 0.5; }
-    .level-card.locked .card-content { pointer-events: none; }
-    .level-card.active { border-color: var(--accent); }
-    .level-card.completed { border-color: var(--success); }
-    .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
-    .level-card.locked .lock { opacity: 1; }
-    .level-card.active .lock { opacity: 0; }
-    .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
-    .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-    .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
-    .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
-    .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
-    .board-canvas { display: grid; gap: 2px; background: var(--bg); }
-    .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
-    .cell.empty { background: transparent; }
-    .cell.filled { background: var(--hint-yellow); color: var(--bg); }
-    .cell.cursor { background: var(--accent); color: white; }
-    .cell.correct { background: var(--success); color: white; }
-    .cell.locked-cell { background: var(--lock); color: var(--muted); }
-    .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
-    .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
-    .btn:hover:not(:disabled) { opacity: 0.9; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
-    .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
-    .hint-count { color: var(--muted); font-size: 0.85rem; }
-    .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-    .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
-    .answer-check { text-align: center; margin: 20px 0; }
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
-    .overlay.active { opacity: 1; visibility: visible; }
-    .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
-    .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
-    .overlay-message { margin: 15px 0; font-size: 1.2rem; }
-    #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
-    #mute-btn:hover { border-color: var(--accent); }
-    .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
-    .level-complete.show { opacity: 1; visibility: visible; }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>Teka-Teki Silang Indonesia</h1>
-    <div id="level-selector"></div>
-    <div id="game-board" style="display: none;"></div>
-    <div id="game-over-overlay" style="display: none;"></div>
-  </div>
-</body>
-</html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teka-Teki Silang Indonesia</title>
-  <style>
-    :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
-    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
-    header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-    h1 { font-size: 2rem; margin-bottom: 8px; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; }
-    .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
-    .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
-    .level-card.locked { opacity: 0.5; }
-    .level-card.locked .card-content { pointer-events: none; }
-    .level-card.active { border-color: var(--accent); }
-    .level-card.completed { border-color: var(--success); }
-    .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
-    .level-card.locked .lock { opacity: 1; }
-    .level-card.active .lock { opacity: 0; }
-    .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
-    .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-    .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
-    .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
-    .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
-    .board-canvas { display: grid; gap: 2px; background: var(--bg); }
-    .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
-    .cell.empty { background: transparent; }
-    .cell.filled { background: var(--hint-yellow); color: var(--bg); }
-    .cell.cursor { background: var(--accent); color: white; }
-    .cell.correct { background: var(--success); color: white; }
-    .cell.locked-cell { background: var(--lock); color: var(--muted); }
-    .controls { display: flex; gap: 12x; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
-    .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
-    .btn:hover:not(:disabled) { opacity: 0.9; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
-    .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
-    .hint-count { color: var(--muted); font-size: 0.85rem; }
-    .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-    .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
-    .answer-check { text-align: center; margin: 20px 0; }
-    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
-    .overlay.active { opacity: 1; visibility: visible; }
-    .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
-    .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
-    .overlay-message { margin: 15px 0; font-size: 1.2rem; }
-    #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
-    #mute-btn:hover { border-color: var(--accent); }
-    .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
-    .level-complete.show { opacity: 1; visibility: visible; }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>Teka-Teki Silang Indonesia</h1>
-    <div id="level-selector"></div>
-    <div id="game-board" style="display: none;"></div>
-    <div id="game-over-overlay" style="display: none;"></div>
-  </div>
-</body>
-</html>
-<script>
-      // Level data
-      // Initialize game
-      // Load saved state
-      // Save state
-      // Initialize audio
-      // Create sound effects
-      // Create oscillator function
-      // Play sound function
-      // Setup level selector
-      // Start level
-      // Generate board
-      // Place words on board
-      // Handle cell click
-      // Select word
-      // Deselect word
-      // Handle backspace
-      // Initialize hints
-      // Use hint
-      // Show hint status
-      // Check answer
-      // Check level completion
-      // Show level complete overlay
-      // Setup event listeners
-      // Toggle mute
-      // Render cells
-      renderCells = () => { /* cells rendered in generateBoard */ };
-</script>
-      toggleMute = () => {
-        gameState.muted = !gameState.muted;
-        const muteBtn = document.getElementById('mute-btn');
-        if (muteBtn) {
-          if (gameState.muted) {
-            muteBtn.setAttribute('title', 'Unmute');
-            muteBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>';
-          } else {
-            muteBtn.setAttribute('title', 'Mute');
-            muteBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm6-7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1zM8 7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V8a1 1 0 0 1 2 0z"/></svg>';
-          }
-        }
-        saveState();
-      };
-</script>
-      setupEventListeners = () => {
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.addEventListener('click', useHint);
-        const checkBtn = document.getElementById('check-btn');
-        if (checkBtn) checkBtn.addEventListener('click', checkAnswer);
-        const muteBtn = document.getElementById('mute-btn');
-        if (muteBtn) muteBtn.addEventListener('click', toggleMute);
-        const nextLevelBtn = document.getElementById('next-level-btn');
-        if (nextLevelBtn) nextLevelBtn.addEventListener('click', () => { const currentLevel = gameState.currentLevel; if (currentLevel < 5) startLevel(currentLevel + 1); else showLevelCompleteOverlay(); });
-        const restartBtn = document.getElementById('restart-btn');
-        if (restartBtn) restartBtn.addEventListener('click', () => { localStorage.removeItem('tts-level-1-completed'); gameState.hintsUsed = 0; gameState.score = 0; saveState(); startLevel(1); const overlay = document.getElementById('game-over-overlay'); if (overlay) overlay.classList.remove('active'); });
-        document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'h' && !e.target.matches('input, textarea, button')) { e.preventDefault(); useHint(); } if (e.key.toLowerCase() === 'c' && !e.target.matches('input, textarea, button')) { e.preventDefault(); checkAnswer(); } });
-      };
-</script>
-      showLevelCompleteOverlay = () => {
-        const overlay = document.getElementById('game-over-overlay');
-        const overlayMessage = document.getElementById('overlay-message');
-        const nextLevelBtn = document.getElementById('next-level-btn');
-        const restartBtn = document.getElementById('restart-btn');
-        if (!overlay || !overlayMessage || !nextLevelBtn || !restartBtn) return;
-        overlayMessage.innerHTML = gameState.currentLevel === 1 ? 'Selamat! Kamu menyelesaikan Level 1.' : `Selamat! Kamu menyelesaikan Level ${gameState.currentLevel}.`;
-        if (gameState.currentLevel < 5) nextLevelBtn.textContent = `Lanjut ke Level ${gameState.currentLevel + 1}`;
-        else nextLevelBtn.textContent = 'Semua Level Selesai!';
-        overlay.classList.add('active');
-        playSound(sounds.correct);
-      };
-</script>
-      checkLevelCompletion = () => {
-        const allWordsCorrect = gameState.currentQuestions.every(q =>
-          q.filledCells.every(cell => {
-            const cell = document.querySelector(`.cell[data-x="${cell.x}"][data-y="${cell.y}"]`);
-            return cell && cell.classList.contains('correct');
-          })
-        );
-        if (allWordsCorrect) { setTimeout(() => showLevelCompleteOverlay(), 1000); }
-      };
-</script>
-      checkAnswer = () => {
-        if (!gameState.selectedWord) return;
-        const word = gameState.selectedWord;
-        const canvas = document.getElementById('board-canvas');
-        let allCorrect = true;
-        word.filledCells.forEach((cellInfo, index) => {
-          const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
-          if (cell) {
-            const displayedText = cell.textContent.trim().toUpperCase();
-            const expectedLetter = word.answer[index].toUpperCase();
-            if (displayedText === expectedLetter) { cell.classList.add('correct'); cell.style.background = 'var(--success)'; cell.style.color = 'white'; }
-            else { allCorrect = false; cell.style.background = 'var(--accent)'; cell.style.color = 'white'; setTimeout(() => { cell.style.background = ''; cell.style.color = ''; }, 300); }
-          }
-        });
-        const checkResult = document.getElementById('check-result');
-        const answerCheck = document.getElementById('answer-check');
-        if (checkResult) { if (allCorrect) checkResult.innerHTML = '✅ Semua benar!'; else checkResult.innerHTML = '❌ Ada yang salah'; checkResult.style.color = allCorrect ? 'var(--success)' : 'var(--accent)'; }
-        answerCheck.style.display = 'block';
-        if (allCorrect) {
-          word.filledCells.forEach(cellInfo => {
-            const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
-            if (cell) { cell.classList.add('correct'); cell.classList.add('locked-cell'); cell.style.pointerEvents = 'none'; }
-          });
-          checkLevelCompletion();
-        } else playSound(sounds.wrong);
-      };
-</script>
-      showHintStatus = (message, color) => {
-        const hintStatus = document.getElementById('hint-status');
-        if (hintStatus) { hintStatus.textContent = message; hintStatus.style.color = color; }
-      };
-</script>
-      useHint = () => {
-        const totalHints = 100 - gameState.hintsUsed;
-        if (totalHints <= 0) { showHintStatus('Hint habis!', '#ff5f57'); const hintBtn = document.getElementById('hint-btn'); if (hintBtn) hintBtn.disabled = true; return; }
-        if (!gameState.selectedWord) { showHintStatus('Pilih kata terlebih dahulu', '#ff5f57'); return; }
-        const availableCells = gameState.selectedCells.filter(cell => {
-          const cell = document.querySelector(`.cell[data-x="${cell.x}"][data-y="${cell.y}"]`);
-          return cell && !cell.classList.contains('hint-revealed');
-        });
-        if (availableCells.length === 0) { showHintStatus('Semua huruf sudah Terreveal', '#ff5f57'); return; }
-        const randomCell = availableCells[Math.floor(Math.random() * availableCells.length)];
-        const cell = document.querySelector(`.cell[data-x="${randomCell.x}"][data-y="${randomCell.y}"]`);
-        if (cell) {
-          cell.classList.add('hint-revealed');
-          cell.style.background = 'var(--hint-yellow)';
-          cell.style.color = 'var(--bg)';
-          gameState.hintsUsed++;
-          saveState();
-          initHints();
-          playSound(sounds.hint);
-        }
-      };
-</script>
-      initHints = () => {
-        const totalHints = 100 - gameState.hintsUsed;
-        const hintCountValue = document.getElementById('hint-count-value');
-        const hintProgressBar = document.getElementById('hint-progress-bar');
-        const hintStatus = document.getElementById('hint-status');
-        if (hintCountValue) hintCountValue.textContent = totalHints;
-        if (hintProgressBar) hintProgressBar.style.width = `${Math.max(0, Math.min(100, (totalHints / 100) * 100))}%`;
-        if (hintStatus) { if (totalHints <= 0) { hintStatus.textContent = 'Hint habis'; hintStatus.style.color = '#ff5f57'; } else { hintStatus.textContent = `Jatah hint: ${totalHints}`; hintStatus.style.color = '#ecc94b'; } }
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) { if (totalHints <= 0) hintBtn.disabled = true; else hintBtn.disabled = false; }
-      };
-</script>
-      handleBackspace = () => {
-        if (!gameState.selectedWord || gameState.selectedCells.length === 0) return;
-        for (let i = gameState.selectedCells.length - 1; i >= 0; i--) {
-          const cellInfo = gameState.selectedCells[i];
-          const cell = document.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
-          if (cell && cell.textContent) { cell.textContent = ''; cell.classList.remove('filled'); cell.removeAttribute('data-word-id'); cell.removeAttribute('data-answer-index'); cell.style.color = ''; break; }
-        }
-      };
-</script>
-      deselectWord = () => {
-        if (!gameState.selectedWord) return;
-        const canvas = document.getElementById('board-canvas');
-        gameState.selectedCells.forEach(cellInfo => {
-          const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
-          if (cell) { cell.classList.remove('cursor'); delete cell.dataset.selected; }
-        });
-        gameState.selectedWord = null;
-        gameState.selectedCells = [];
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.disabled = true;
-      };
-</script>
-      selectWord = (wordId) => {
-        const word = gameState.currentQuestions.find(q => q.id === wordId);
-        if (!word) return;
-        if (gameState.selectedWord) deselectWord();
-        gameState.selectedWord = word;
-        gameState.selectedCells = word.filledCells;
-        const canvas = document.getElementById('board-canvas');
-        gameState.selectedCells.forEach(cellInfo => {
-          const cell = canvas.querySelector(`.cell[data-x="${cellInfo.x}"][data-y="${cellInfo.y}"]`);
-          if (cell) { cell.classList.add('cursor'); cell.dataset.selected = 'true'; }
-        });
-        const hintBtn = document.getElementById('hint-btn');
-        if (hintBtn) hintBtn.disabled = false;
-      };
-</script>
-      handleCellClick = (x, y) => {
-        const cell = document.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`);
-        if (!cell) return;
-        if (cell.classList.contains('correct') || cell.classList.contains('locked-cell')) return;
-        const wordId = cell.dataset.wordId;
-        if (wordId) selectWord(parseInt(wordId));
-        else deselectWord();
-      };
-</script>
-      placeWords = (questions, canvas, boardWidth, boardHeight) => {
-        const occupied = {};
-        questions.forEach((q, index) => {
-          const cells = [];
-          for (let i = 0; i < q.length; i++) {
-            let x, y;
-            if (q.orientation === 'horizontal') { x = q.x + i; y = q.y; }
-            else { x = q.x; y = q.y + i; }
-            const cellKey = `${x},${y}`;
-            if (occupied[cellKey]) {
-              const existingQ = questions.find(qq => qq.id === occupied[cellKey]);
-              if (existingQ && existingQ.answer[i] !== q.answer[index]) { console.warn(`Letter mismatch at ${cellKey}`); }
-            }
-            occupied[cellKey] = q.id;
-            cells.push({ x, y, cellKey });
-          }
-          q.filledCells = cells;
-          cells.forEach(cell => {
-            const cellElem = canvas.querySelector(`.cell[data-x="${cell.x}"][data-y="${cell.y}"]`);
-            if (cellElem) {
-              cellElem.textContent = q.answer[index];
-              cellElem.classList.add('filled');
-              cellElem.dataset.wordId = q.id;
-              cellElem.dataset.answerIndex = index;
-              cellElem.style.color = '#ff6b6b';
-            }
-          });
-        });
-      };
-</script>
-      generateBoard = (questions) => {
-        const canvas = document.getElementById('board-canvas');
-        if (!canvas) return;
-        let maxX = 0, maxY = 0;
-        questions.forEach(q => { if (q.orientation === 'horizontal') maxX = Math.max(maxX, q.x + q.length); else maxY = Math.max(maxY, q.y + q.length); });
-        const boardWidth = Math.max(15, maxX + 2);
-        const boardHeight = Math.max(15, maxY + 2);
-        canvas.style.gridTemplateColumns = `repeat(${boardWidth}, 1fr)`;
-        canvas.style.gridTemplateRows = `repeat(${boardHeight}, 1fr)`;
-        canvas.innerHTML = '';
-        for (let y = 0; y < boardHeight; y++) {
-          for (let x = 0; x < boardWidth; x++) {
-            const cell = document.createElement('div');
-            cell.className = 'cell empty';
-            cell.dataset.x = x;
-            cell.dataset.y = y;
-            cell.tabIndex = 0;
-            cell.addEventListener('click', () => handleCellClick(x, y));
-            cell.addEventListener('keydown', (e) => { if (e.key === 'Backspace') handleBackspace(); if (e.key === 'Enter') checkAnswer(); });
-            canvas.appendChild(cell);
-          }
-        }
-        placeWords(questions, canvas, boardWidth, boardHeight);
-        gameState.boardWidth = boardWidth;
-        gameState.boardHeight = boardHeight;
-      };
-</script>
-      startLevel = (level) => {
-        if (level > 1) {
-          const prevCompleted = localStorage.getItem(`tts-level-${level-1}-completed`) === 'true';
-          if (!prevCompleted) { alert('Level sebelumnya harus selesai dulu!'); return; }
-        }
-        gameState.currentLevel = level;
-        gameState.selectedWord = null;
-        gameState.selectedCells = [];
-        const levelQuestions = allQuestions.filter(q => q.level === level);
-        gameState.currentQuestions = levelQuestions;
-        if (level > 1) localStorage.setItem(`tts-level-${level-1}-completed`, 'true');
-        setupLevelSelector();
-        generateBoard(levelQuestions);
-        const gameBoard = document.getElementById('game-board');
-        const levelSelector = document.querySelector('.level-selector');
-        if (gameBoard && levelSelector) { gameBoard.style.display = 'block'; levelSelector.style.display = 'none'; }
-        const boardTitle = document.getElementById('board-title');
-        if (boardTitle) boardTitle.textContent = `Level ${level} - Tebak Kata`;
-        initHints();
-        renderCells();
-      };
-</script>
-      setupLevelSelector = () => {
-        const selector = document.getElementById('level-selector');
-        if (!selector) return;
-        let html = '';
-        for (let i = 1; i <= 5; i++) {
-          const levelData = getLevelData(i);
-          const isCompleted = localStorage.getItem(`tts-level-${i}-completed`) === 'true';
-          const isUnlocked = i === 1 || (i > 1 && localStorage.getItem(`tts-level-${i-1}-completed`) === 'true');
-          const isActive = gameState.currentLevel === i;
-          let cardClass = 'level-card';
-          let lockHtml = '';
-          if (isCompleted) cardClass += ' completed';
-          else if (isUnlocked && !isActive) cardClass += ' active';
-          else { cardClass += ' locked'; lockHtml = '<div class="lock">⛓</div>'; }
-          html += `<div class="${cardClass}" data-level="${i}" onclick="startLevel(${i})" ${!isUnlocked ? 'style="pointer-events: none;"' : ''}>${lockHtml}<div class="card-content"><div class="level-number">Level ${i}</div><div class="level-desc">${levelData.desc}</div><div class="question-count">${levelData.questions} soal</div></div></div>`;
-        }
-        selector.innerHTML = html;
-      };
-</script>
-      playSound = (sound) => {
-        if (gameState.muted) return;
-        if (sound && typeof sound === 'function') sound();
-      };
-</script>
-      createOscillator = (frequency, duration, inverted = false) => {
-        return () => {
-          if (!gameState.audioContext) return;
-          try {
-            const oscillator = gameState.audioContext.createOscillator();
-            const gainNode = gameState.audioContext.createGain();
-            oscillator.type = inverted ? 'sawtooth' : 'sine';
-            oscillator.frequency.value = frequency;
-            gainNode.gain.value = 0.3;
-            gainNode.gain.setTargetAtTime(0.3, gameState.audioContext.currentTime, 0.01);
-            oscillator.connect(gainNode);
-            gainNode.connect(gameState.audioContext.destination);
-            oscillator.start(gameState.audioContext.currentTime);
-            oscillator.stop(gameState.audioContext.currentTime + duration);
-          } catch (e) { /* ignore */ }
-        };
-      };
-</script>
-      createSounds = () => {
-        sounds.click = createOscillator(200, 0.1);
-        sounds.correct = createOscillator(440, 0.2);
-        sounds.wrong = createOscillator(200, 0.1, true);
-        sounds.hint = createOscillator(330, 0.15);
-        sounds.muteToggle = createOscillator(150, 0.1);
-      };
-</script>
-      initAudio = () => {
-        try { gameState.audioContext = new (window.AudioContext || window.webkitAudioContext)(); createSounds(); } catch (e) { console.error(e); }
-      };
-</script>
-      saveState = () => {
-        localStorage.setItem('tts-game-state', JSON.stringify({ currentLevel: gameState.currentLevel, score: gameState.score, hintsUsed: gameState.hintsUsed, muted: gameState.muted }));
-      };
-</script>
-      loadSavedState = () => {
-        const saved = localStorage.getItem('tts-game-state');
-        if (saved) {
-          try { const parsed = JSON.parse(saved); gameState.currentLevel = parsed.currentLevel || 1; gameState.score = parsed.score || 0; gameState.hintsUsed = parsed.hintsUsed || 0; gameState.muted = parsed.muted || false; } catch (e) { console.error(e); }
-        }
-      };
-</script>
-      initGame = () => {
-        loadSavedState();
-        setupLevelSelector();
-        if (gameState.currentLevel >= 1 && gameState.currentLevel <= 5) startLevel(gameState.currentLevel);
-        gameState.initialized = true;
-      };
-</script>
-      const getLevelData = (level) => {
-        const levelMap = {
-          1: { desc: 'Ibukota provinsi, Pahlawan, Makanan khas', questions: 3 },
-          2: { desc: 'Ibukota, Pahlawan, Makanan, Sungai, Mata uang', questions: 6 },
-          3: { desc: 'Hewan, Alat musik, Lagu, Presiden, Pahlawan, Pulau', questions: 9 },
-          4: { desc: 'Ibukota, Mata uang, Makanan, Sungai, Hewan, Alat musik, Hari', questions: 12 },
-          5: { desc: 'Ibukota, Tanaman, Lagu, Presiden, Makanan, Sungai, Hewan, Alat musik, Hari', questions: 15 }
-        };
-        return levelMap[level] || levelMap[1];
-      };
-</script>
-      // Game data and state
-      let gameState = { currentLevel: 1, currentQuestions: [], selectedWord: null, selectedCells: [], score: 0, hintsUsed: 0, totalHints: 100, muted: false, audioContext: null, initialized: false };
-      const allQuestions = [
-        { id: 1, level: 1, question: "Ibota provinsi Jawa Tengah", answer: "SEMARANG", clueType: "ibukota", orientation: "horizontal", x: 0, y: 0, length: 8 },
-        { id: 2, level: 1, question: "Pahlawan nasional lahir di Jawa Timur", answer: "SUSILO BOWO", clueType: "pahlawan", orientation: "vertical", x: 5, y: 0, length: 11 },
-        { id: 3, level: 1, question: "Makanan khas Jawa Barat", answer: "NASI LIMAK", clueType: "makanan", orientation: "horizontal", x: 0, y: 5, length: 9 }
-      ];
-</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game TTS — Teka-Teki Silang</title>
 <style>
-  :root { --bg: #0d1117; --bg-card: #161b22; --fg: #e6e6e6; --muted: #8b949e; --accent: #ff5f57; --success: #39d352; --warning: #fbbf24; --hint-yellow: #ecc94b; --lock: #30363d; --border: #30363d; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
-  .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
-  header { text-align: center; padding: 20px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-  h1 { font-size: 2rem; margin-bottom: 8px; }
-  .subtitle { color: var(--muted); font-size: 0.9rem; }
-  .level-selector { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .level-card { background: var(--bg-card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
-  .level-card:hover:not(.locked):not(.active) { border-color: var(--accent); transform: translateY(-2px); }
-  .level-card.locked { opacity: 0.5; }
-  .level-card.locked .card-content { pointer-events: none; }
-  .level-card.active { border-color: var(--accent); }
-  .level-card.completed { border-color: var(--success); }
-  .level-card .lock { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; background: var(--lock); border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
-  .level-card.locked .lock { opacity: 1; }
-  .level-card.active .lock { opacity: 0; }
-  .level-card .level-number { font-weight: 600; font-size: 1.2rem; margin-bottom: 8px; }
-  .level-card .level-desc { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-  .level-card .question-count { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
-  .game-board { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; position: relative; min-height: 300px; }
-  .board-title { text-align: center; padding: 15px 0; font-size: 1.1rem; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 15px; }
-  .board-canvas { display: grid; gap: 2px; background: var(--bg); }
-  .cell { width: 36px; height: 36px; background: var(--lock); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: var(--muted); border: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
-  .cell.empty { background: transparent; }
-  .cell.filled { background: var(--hint-yellow); color: var(--bg); }
-  .cell.cursor { background: var(--accent); color: white; }
-  .cell.correct { background: var(--success); color: white; }
-  .cell.locked-cell { background: var(--lock); color: var(--muted); }
-  .controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
-  .btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
-  .btn:hover:not(:disabled) { opacity: 0.9; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn.secondary { background: var(--bg-card); color: var(--fg); border: 1px solid var(--border); }
-  .hint-display { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-card); border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border); }
-  .hint-count { color: var(--muted); font-size: 0.85rem; }
-  .hint-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-  .hint-progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
-  .answer-check { text-align: center; margin: 20px 0; }
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
-  .overlay.active { opacity: 1; visibility: visible; }
-  .overlay-content { background: var(--bg-card); padding: 30px; border-radius: 12px; text-align: center; min-width: 300px; border: 2px solid var(--accent); }
-  .overlay-title { font-size: 1.5rem; margin-bottom: 15px; }
-  .overlay-message { margin: 15px 0; font-size: 1.2rem; }
-  #mute-btn { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; }
-  #mute-btn:hover { border-color: var(--accent); }
-  .level-complete { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 0.3s; }
-  .level-complete.show { opacity: 1; visibility: visible; }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; } }
+  :root{
+    --bg:#1a0a2e; --fg:#e8d5f0; --accent:#ff6b6b; --muted:#9a7bb8;
+    --panel:#2d1b4e; --border:#4a2c6a; --green:#2ecc71; --yellow:#ffd93d;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--fg);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:16px 10px 32px;overflow-x:hidden;
+  }
+  h1{font-size:1.7rem;text-align:center}
+  .subtitle{text-align:center;color:var(--muted);margin:6px 0 14px;font-size:.92rem}
+  .topbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+  .pill{background:var(--panel);border:2px solid var(--border);border-radius:999px;
+        padding:7px 16px;font-weight:bold;font-size:.95rem}
+  .pill b{color:var(--yellow)}
+  .pill button{background:none;border:none;color:var(--fg);font-size:1rem;cursor:pointer}
+  .hidden{display:none!important}
+
+  /* ---------- pilih level ---------- */
+  .levels{display:flex;flex-direction:column;gap:12px;width:min(420px,94vw)}
+  .level-card{
+    background:var(--panel);border:2px solid var(--border);border-radius:12px;
+    padding:16px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;
+    color:var(--fg);text-align:left;font-size:1rem;width:100%;
+  }
+  .level-card:hover:not(:disabled){border-color:var(--accent)}
+  .level-card:disabled{opacity:.45;cursor:not-allowed}
+  .level-num{background:var(--accent);color:var(--bg);font-weight:bold;border-radius:50%;
+             width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+             font-size:1.15rem;flex:none}
+  .level-card small{color:var(--muted);display:block;margin-top:2px}
+  .level-status{margin-left:auto;font-size:1.3rem}
+  .danger-btn{margin-top:18px;background:none;border:2px solid var(--border);color:var(--muted);
+              border-radius:8px;padding:9px 18px;cursor:pointer;font-size:.9rem}
+  .danger-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ---------- papan ---------- */
+  #gameScreen{width:min(640px,98vw);display:flex;flex-direction:column;align-items:center}
+  #boardWrap{position:relative;max-width:98vw}
+  #board{display:grid;gap:2px;background:var(--panel);padding:8px;border:4px solid var(--accent);
+         border-radius:10px;box-shadow:0 0 30px rgba(255,107,107,.3);max-width:98vw}
+  .cell{
+    width:var(--cell);height:var(--cell);background:#f5eefc;color:#2d1b4e;border-radius:3px;
+    display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer;
+    position:relative;user-select:none;-webkit-user-select:none;
+    font-size:calc(var(--cell)*.55);text-transform:uppercase;
+  }
+  .cell.empty{background:transparent;cursor:default}
+  .cell .num{position:absolute;top:1px;left:2px;font-size:calc(var(--cell)*.3);
+             color:#7a5c9e;font-weight:bold}
+  .cell.in-word{background:#ffe3e3}
+  .cell.cursor{background:var(--accent);color:#fff}
+  .cell.hint{background:var(--yellow)}
+  .cell.correct{background:var(--green);color:#fff}
+  .cell.wrong{background:#e74c3c!important;color:#fff}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;background:rgba(45,27,78,.92);border-radius:10px;
+    text-align:center;padding:24px;z-index:5;
+  }
+  .overlay h2{color:var(--accent);font-size:1.5rem}
+  .overlay p{color:var(--fg)}
+  .btn{background:var(--accent);color:var(--bg);border:none;padding:11px 24px;border-radius:8px;
+       font-size:1rem;font-weight:bold;cursor:pointer}
+  .btn:hover{opacity:.9}
+  .btn.secondary{background:var(--panel);color:var(--fg);border:2px solid var(--border)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  #clueBox{width:min(560px,96vw);background:var(--panel);border:2px solid var(--border);
+           border-radius:10px;padding:13px 16px;margin:14px 0 4px;text-align:center;min-height:64px}
+  #clueBox .clue-head{color:var(--accent);font-weight:bold;margin-bottom:4px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  #hiddenInput{position:absolute;opacity:0;pointer-events:none;width:10px;height:10px}
+  .clue-list{width:min(560px,96vw);margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.clue-list{grid-template-columns:1fr}}
+  .clue-list h3{color:var(--accent);margin-bottom:6px;font-size:1rem}
+  .clue-list li{margin:0 0 5px 18px;color:var(--fg);font-size:.92rem;cursor:pointer}
+  .clue-list li.done{color:var(--green);text-decoration:line-through}
+  .clue-list li.active{color:var(--yellow)}
 </style>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teka-Teki Silang Indonesia</title>
 </head>
 <body>
-  <div class="container">
-    <h1>Teka-Teki Silang Indonesia</h1>
-    <div id="level-selector"></div>
-    <div id="game-board" style="display: none;"></div>
-    <div id="game-over-overlay" style="display: none;"></div>
+  <h1>Game TTS</h1>
+  <div class="subtitle">Teka-Teki Silang pengetahuan umum Indonesia — 5 level, 45 soal</div>
+  <div class="topbar">
+    <div class="pill">Skor: <b id="scoreVal">0</b></div>
+    <div class="pill">Hint tersisa: <b id="hintVal">100</b></div>
+    <div class="pill"><button id="muteBtn" title="Suara on/off (M)">🔊</button></div>
   </div>
+
+  <!-- Layar pilih level -->
+  <div id="levelScreen">
+    <div class="levels" id="levelList"></div>
+    <div style="text-align:center"><button class="danger-btn" id="resetBtn">Reset Kemajuan</button></div>
+  </div>
+
+  <!-- Layar permainan -->
+  <div id="gameScreen" class="hidden">
+    <div id="boardWrap">
+      <div id="board"></div>
+      <div class="overlay hidden" id="doneOverlay">
+        <h2 id="doneTitle">Level Selesai! 🎉</h2>
+        <p id="doneText"></p>
+        <button class="btn" id="nextBtn">Level Berikutnya</button>
+        <button class="btn secondary" id="backBtn1">Pilih Level</button>
+      </div>
+    </div>
+    <div id="clueBox">
+      <div class="clue-head" id="clueHead">Klik sebuah kata untuk mulai</div>
+      <div id="clueText">Kata hanya mendatar dan menurun. Ketik huruf untuk mengisi kotak.</div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="hintBtn">💡 Hint</button>
+      <button class="btn" id="checkBtn">Cek Jawaban</button>
+      <button class="btn secondary" id="backBtn2">Pilih Level</button>
+    </div>
+    <div class="clue-list">
+      <div><h3>Mendatar</h3><ol id="cluesH"></ol></div>
+      <div><h3>Menurun</h3><ol id="cluesV"></ol></div>
+    </div>
+  </div>
+
+  <!-- Konfirmasi reset -->
+  <div class="overlay hidden" id="resetOverlay" style="position:fixed;z-index:20">
+    <h2>Reset Kemajuan?</h2>
+    <p>Semua level terkunci lagi, skor kembali 0, dan hint kembali 100.</p>
+    <button class="btn" id="resetYes">Ya, Reset</button>
+    <button class="btn secondary" id="resetNo">Batal</button>
+  </div>
+
+  <input id="hiddenInput" type="text" autocomplete="off" autocapitalize="characters"
+         autocorrect="off" spellcheck="false" aria-label="Ketik jawaban">
+
+<script>
+'use strict';
+// === DATA+PLACEMENT START ===
+// Soal per level: [jawaban, petunjuk]. Jawaban satu kata A-Z.
+const LEVELS = [
+  [ // Level 1 — 3 soal
+    ['JAKARTA',  'Ibukota negara Indonesia'],
+    ['RUPIAH',   'Mata uang resmi Indonesia'],
+    ['RENDANG',  'Makanan khas Minangkabau dari daging sapi dimasak santan dan rempah'],
+  ],
+  [ // Level 2 — 6 soal (kota-kota besar)
+    ['PALEMBANG','Ibukota Sumatera Selatan, kota pempek'],
+    ['SURABAYA', 'Ibukota Jawa Timur, dikenal sebagai Kota Pahlawan'],
+    ['SEMARANG', 'Ibukota Jawa Tengah'],
+    ['MAKASSAR', 'Ibukota Sulawesi Selatan'],
+    ['BANDUNG',  'Ibukota Jawa Barat, dikenal sebagai Kota Kembang'],
+    ['MEDAN',    'Ibukota Sumatera Utara'],
+  ],
+  [ // Level 3 — 9 soal (pahlawan & tokoh)
+    ['DIPONEGORO','Pangeran yang memimpin Perang Jawa melawan Belanda'],
+    ['IMAMBONJOL','Pahlawan dari Perang Padri di Sumatera Barat (Imam ...)'],
+    ['PATTIMURA', 'Pahlawan dari Maluku yang melawan Belanda'],
+    ['SOEKARNO',  'Proklamator dan presiden pertama Indonesia'],
+    ['SOEHARTO',  'Presiden kedua Indonesia'],
+    ['SUDIRMAN',  'Panglima Besar TNI yang bergerilya melawan Belanda'],
+    ['KARTINI',   'Pejuang emansipasi wanita, lahir di Jepara'],
+    ['CUTNYAK',   'Pahlawan wanita dari Aceh, ... Dien'],
+    ['HATTA',     'Wakil presiden pertama, dikenal sebagai Bapak Koperasi'],
+  ],
+  [ // Level 4 — 12 soal (geografi & tempat terkenal)
+    ['KALIMANTAN','Pulau terbesar di Indonesia, dilewati garis khatulistiwa'],
+    ['BANYUWANGI','Kabupaten di ujung timur Pulau Jawa, gerbang ke Bali'],
+    ['BOROBUDUR', 'Candi Buddha terbesar di dunia, ada di Magelang'],
+    ['PRAMBANAN', 'Candi Hindu megah di dekat Yogyakarta'],
+    ['SURAKARTA', 'Nama resmi Kota Solo'],
+    ['DENPASAR',  'Ibukota Provinsi Bali'],
+    ['SUMATERA',  'Pulau tempat Medan dan Palembang berada'],
+    ['SULAWESI',  'Pulau berbentuk seperti huruf K'],
+    ['JAYAPURA',  'Ibukota Provinsi Papua'],
+    ['BELITUNG',  'Pulau timah yang terkenal lewat novel Laskar Pelangi'],
+    ['LOMBOK',    'Pulau di sebelah timur Bali, ada Sirkuit Mandalika'],
+    ['MADURA',    'Pulau di sebelah timur laut Jawa, terkenal sate dan karapan sapi'],
+  ],
+  [ // Level 5 — 15 soal (alat musik tradisional)
+    ['KOLINTANG','Alat musik pukul dari kayu, khas Minahasa'],
+    ['ANGKLUNG', 'Alat musik bambu dari Sunda yang dimainkan dengan digoyang'],
+    ['SERULING', 'Alat musik tiup dari bambu'],
+    ['GAMELAN',  'Ansambel musik tradisional Jawa dan Bali'],
+    ['SASANDO',  'Alat musik petik dari NTT dengan daun lontar'],
+    ['KENDANG',  'Gendang dua sisi dalam gamelan'],
+    ['KECAPI',   'Alat musik petik khas Sunda'],
+    ['REBANA',   'Gendang pipih yang sering dipakai musik Islami'],
+    ['BONANG',   'Deretan gong kecil dalam gamelan'],
+    ['DEMUNG',   'Bilah logam besar dalam gamelan, lebih besar dari saron'],
+    ['KEMPUL',   'Gong gantung berukuran kecil dalam gamelan'],
+    ['CALUNG',   'Alat musik bambu Sunda yang dimainkan dengan dipukul'],
+    ['SARON',    'Bilah logam gamelan yang dipukul dengan pemukul kayu'],
+    ['TIFA',     'Gendang khas Papua dan Maluku'],
+    ['GONG',     'Alat musik pukul bundar besar, penanda akhir lagu gamelan'],
+  ],
+];
+
+function mulberry(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// Susun kata menyilang (horizontal/vertikal saja) dengan backtracking.
+// Mengembalikan {placed:[{word,clue,x,y,dir}], cols, rows} atau null.
+function placeWords(entries, seed){
+  const rnd = mulberry(seed);
+  const grid = new Map();
+  const key = (x,y) => x + ',' + y;
+  const placed = [];
+  const order = [...entries].sort((a,b) => b[0].length - a[0].length);
+
+  function can(word, x, y, dir){
+    const dx = dir === 'H' ? 1 : 0, dy = dir === 'H' ? 0 : 1;
+    if (grid.has(key(x-dx, y-dy)) || grid.has(key(x+dx*word.length, y+dy*word.length))) return -1;
+    let cross = 0;
+    for (let i = 0; i < word.length; i++){
+      const cx = x + dx*i, cy = y + dy*i, c = grid.get(key(cx,cy));
+      if (c){ if (c !== word[i]) return -1; cross++; }
+      else if (grid.has(key(cx+dy, cy+dx)) || grid.has(key(cx-dy, cy-dx))) return -1;
+    }
+    return cross;
+  }
+  function put(entry, x, y, dir){
+    const word = entry[0], dx = dir === 'H' ? 1 : 0, dy = dir === 'H' ? 0 : 1, added = [];
+    for (let i = 0; i < word.length; i++){
+      const k = key(x+dx*i, y+dy*i);
+      if (!grid.has(k)){ grid.set(k, word[i]); added.push(k); }
+    }
+    placed.push({word, clue: entry[1], x, y, dir});
+    return added;
+  }
+  function undo(added){ added.forEach(k => grid.delete(k)); placed.pop(); }
+  function bboxArea(extra){
+    let mnx=1e9, mny=1e9, mxx=-1e9, mxy=-1e9;
+    for (const p of [...placed, extra]){
+      const dx = p.dir === 'H' ? 1 : 0, dy = p.dir === 'H' ? 0 : 1;
+      mnx = Math.min(mnx, p.x); mny = Math.min(mny, p.y);
+      mxx = Math.max(mxx, p.x + dx*(p.word.length-1));
+      mxy = Math.max(mxy, p.y + dy*(p.word.length-1));
+    }
+    return (mxx-mnx+1) * (mxy-mny+1);
+  }
+  let nodes = 0;
+  function solve(idx){
+    if (idx === order.length) return true;
+    if (++nodes > 200000) return false;
+    const entry = order[idx], word = entry[0];
+    if (idx === 0){
+      const a = put(entry, 0, 0, 'H');
+      if (solve(1)) return true;
+      undo(a); return false;
+    }
+    const cands = [];
+    for (const p of placed){
+      for (let i = 0; i < p.word.length; i++)
+        for (let j = 0; j < word.length; j++){
+          if (p.word[i] !== word[j]) continue;
+          const dir = p.dir === 'H' ? 'V' : 'H';
+          const px = p.x + (p.dir === 'H' ? i : 0);
+          const py = p.y + (p.dir === 'H' ? 0 : i);
+          const x = dir === 'H' ? px - j : px;
+          const y = dir === 'H' ? py : py - j;
+          const c = can(word, x, y, dir);
+          if (c > 0) cands.push({x, y, dir, c, r: rnd()});
+        }
+    }
+    const seen = new Set();
+    const uniq = cands.filter(c => {
+      const k = c.x + ',' + c.y + c.dir;
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+    for (const c of uniq) c.area = bboxArea({word, x:c.x, y:c.y, dir:c.dir});
+    uniq.sort((a,b) => b.c - a.c || a.area - b.area || a.r - b.r);
+    for (const c of uniq){
+      const a = put(entry, c.x, c.y, c.dir);
+      if (solve(idx + 1)) return true;
+      undo(a);
+      if (nodes > 200000) return false;
+    }
+    return false;
+  }
+  if (!solve(0)) return null;
+  let mnx=1e9, mny=1e9, mxx=-1e9, mxy=-1e9;
+  for (const p of placed){
+    const dx = p.dir === 'H' ? 1 : 0, dy = p.dir === 'H' ? 0 : 1;
+    mnx = Math.min(mnx, p.x); mny = Math.min(mny, p.y);
+    mxx = Math.max(mxx, p.x + dx*(p.word.length-1));
+    mxy = Math.max(mxy, p.y + dy*(p.word.length-1));
+  }
+  for (const p of placed){ p.x -= mnx; p.y -= mny; }
+  return {placed, cols: mxx-mnx+1, rows: mxy-mny+1};
+}
+
+// Coba banyak seed, ambil susunan paling ringkas. Deterministik.
+function buildLevel(levelIdx){
+  let best = null;
+  for (let s = 1; s <= 60; s++){
+    const r = placeWords(LEVELS[levelIdx], s * 7919 + levelIdx);
+    if (r && (!best || r.cols * r.rows < best.cols * best.rows)) best = r;
+  }
+  return best;
+}
+// === DATA+PLACEMENT END ===
+
+// ---------- penyimpanan ----------
+const SAVE_KEY = 'tts-progress-v1';
+let save = {unlocked: 1, completed: [], score: 0, hintsLeft: 100, muted: false};
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = Object.assign(save, JSON.parse(raw));
+} catch(e) {}
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {} }
+
+// ---------- suara ----------
+let audioCtx = null;
+function ensureAudio(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(f1, f2, dur, type, vol, delay){
+  if (save.muted) return;
+  ensureAudio();
+  const t = audioCtx.currentTime + (delay || 0);
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(f1, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  gain.gain.setValueAtTime(vol || 0.15, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+const sfxCorrect  = () => { tone(880,880,.1,'square',.06); tone(1175,1175,.16,'square',.06,.09); };
+const sfxWrong    = () => tone(220,140,.25,'sawtooth',.1);
+const sfxHint     = () => tone(660,990,.14,'sine',.12);
+const sfxComplete = () => [523,659,784,1047].forEach((f,i)=>tone(f,f,.22,'triangle',.14,i*.13));
+
+// ---------- elemen ----------
+const $ = id => document.getElementById(id);
+const levelScreen = $('levelScreen'), gameScreen = $('gameScreen'), boardEl = $('board');
+const hiddenInput = $('hiddenInput');
+
+function refreshTopbar(){
+  $('scoreVal').textContent = save.score;
+  $('hintVal').textContent = save.hintsLeft;
+  $('muteBtn').textContent = save.muted ? '🔇' : '🔊';
+  $('hintBtn').disabled = save.hintsLeft <= 0;
+}
+
+// ---------- layar pilih level ----------
+function renderLevels(){
+  const list = $('levelList');
+  list.innerHTML = '';
+  LEVELS.forEach((qs, i) => {
+    const done = save.completed.includes(i);
+    const locked = i + 1 > save.unlocked;
+    const btn = document.createElement('button');
+    btn.className = 'level-card';
+    btn.disabled = locked;
+    btn.innerHTML =
+      '<span class="level-num">' + (i+1) + '</span>' +
+      '<span>Level ' + (i+1) + '<small>' + qs.length + ' soal' +
+      (locked ? ' — selesaikan level sebelumnya' : '') + '</small></span>' +
+      '<span class="level-status">' + (done ? '✅' : locked ? '🔒' : '▶️') + '</span>';
+    btn.addEventListener('click', () => startLevel(i));
+    list.appendChild(btn);
+  });
+  refreshTopbar();
+}
+function showLevels(){
+  gameScreen.classList.add('hidden');
+  levelScreen.classList.remove('hidden');
+  renderLevels();
+}
+
+// ---------- state permainan ----------
+let cur = null; // {levelIdx, words, cols, rows, cells:Map, selected, cursor, awarded:Set, wasCompleted}
+
+function startLevel(levelIdx){
+  const built = buildLevel(levelIdx);
+  if (!built) return; // tidak akan terjadi: sudah divalidasi
+  const words = built.placed.map((p, i) => ({
+    id: i, word: p.word, clue: p.clue, x: p.x, y: p.y, dir: p.dir,
+    hintUsed: false, solved: false, num: 0,
+  }));
+  // penomoran standar TTS: urut baris lalu kolom dari kotak awal kata
+  const starts = [...words].sort((a,b) => a.y - b.y || a.x - b.x);
+  let n = 0; const numAt = {};
+  for (const w of starts){
+    const k = w.x + ',' + w.y;
+    if (!numAt[k]) numAt[k] = ++n;
+    w.num = numAt[k];
+  }
+  const cells = new Map();
+  for (const w of words){
+    const dx = w.dir === 'H' ? 1 : 0, dy = w.dir === 'H' ? 0 : 1;
+    for (let i = 0; i < w.word.length; i++){
+      const x = w.x + dx*i, y = w.y + dy*i, k = x + ',' + y;
+      if (!cells.has(k)) cells.set(k, {x, y, answer: w.word[i], letter: '', hint: false, locked: false, words: []});
+      cells.get(k).words.push({id: w.id, idx: i});
+    }
+  }
+  cur = {
+    levelIdx, words, cols: built.cols, rows: built.rows, cells,
+    selected: null, cursor: 0, awarded: new Set(),
+    wasCompleted: save.completed.includes(levelIdx),
+  };
+  levelScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  $('doneOverlay').classList.add('hidden');
+  renderBoard();
+  renderClues();
+  selectWord(words[0].id, 0);
+  refreshTopbar();
+}
+
+function cellSize(){
+  const avail = Math.min(window.innerWidth * 0.98, 640) - 24;
+  return Math.max(16, Math.min(38, Math.floor(avail / cur.cols)));
+}
+function renderBoard(){
+  const size = cellSize();
+  boardEl.style.setProperty('--cell', size + 'px');
+  boardEl.style.gridTemplateColumns = 'repeat(' + cur.cols + ', var(--cell))';
+  boardEl.innerHTML = '';
+  const numAt = {};
+  for (const w of cur.words) numAt[w.x + ',' + w.y] = w.num;
+  for (let y = 0; y < cur.rows; y++)
+    for (let x = 0; x < cur.cols; x++){
+      const k = x + ',' + y, cell = cur.cells.get(k);
+      const div = document.createElement('div');
+      if (!cell){ div.className = 'cell empty'; boardEl.appendChild(div); continue; }
+      div.className = 'cell';
+      div.dataset.key = k;
+      if (numAt[k]) div.innerHTML = '<span class="num">' + numAt[k] + '</span>';
+      const span = document.createElement('span');
+      span.className = 'letter';
+      div.appendChild(span);
+      div.addEventListener('click', () => onCellClick(k));
+      boardEl.appendChild(div);
+    }
+  paint();
+}
+function wordCells(w){
+  const dx = w.dir === 'H' ? 1 : 0, dy = w.dir === 'H' ? 0 : 1, out = [];
+  for (let i = 0; i < w.word.length; i++) out.push(cur.cells.get((w.x+dx*i) + ',' + (w.y+dy*i)));
+  return out;
+}
+function paint(){
+  if (!cur) return;
+  const sel = cur.selected !== null ? cur.words[cur.selected] : null;
+  const inWord = new Set(sel ? wordCells(sel).map(c => c.x + ',' + c.y) : []);
+  const cursorCell = sel ? wordCells(sel)[cur.cursor] : null;
+  boardEl.querySelectorAll('.cell[data-key]').forEach(div => {
+    const cell = cur.cells.get(div.dataset.key);
+    div.querySelector('.letter').textContent = cell.letter;
+    div.classList.toggle('in-word', inWord.has(div.dataset.key));
+    div.classList.toggle('cursor', cursorCell === cell);
+    div.classList.toggle('hint', cell.hint && !cell.locked);
+    div.classList.toggle('correct', cell.locked);
+  });
+  if (sel){
+    $('clueHead').textContent =
+      sel.num + ' ' + (sel.dir === 'H' ? 'Mendatar' : 'Menurun') + ' (' + sel.word.length + ' huruf)';
+    $('clueText').textContent = sel.clue;
+  }
+  document.querySelectorAll('.clue-list li').forEach(li => {
+    const w = cur.words[+li.dataset.id];
+    li.classList.toggle('done', w.solved);
+    li.classList.toggle('active', cur.selected === w.id);
+  });
+}
+function renderClues(){
+  const fill = (el, dir) => {
+    el.innerHTML = '';
+    cur.words.filter(w => w.dir === dir).sort((a,b) => a.num - b.num).forEach(w => {
+      const li = document.createElement('li');
+      li.value = w.num;
+      li.dataset.id = w.id;
+      li.textContent = w.clue + ' (' + w.word.length + ')';
+      li.addEventListener('click', () => selectWord(w.id, firstOpenIdx(w)));
+      el.appendChild(li);
+    });
+  };
+  fill($('cluesH'), 'H');
+  fill($('cluesV'), 'V');
+}
+function firstOpenIdx(w){
+  const cs = wordCells(w);
+  const i = cs.findIndex(c => !c.locked && !c.letter);
+  return i === -1 ? 0 : i;
+}
+function selectWord(id, cursorIdx){
+  cur.selected = id;
+  cur.cursor = Math.max(0, Math.min(cursorIdx || 0, cur.words[id].word.length - 1));
+  paint();
+  hiddenInput.focus({preventScroll: true});
+}
+function onCellClick(k){
+  const cell = cur.cells.get(k);
+  if (!cell) return;
+  let pick = cell.words[0];
+  if (cell.words.length > 1 && cur.selected !== null){
+    const other = cell.words.find(w => w.id !== cur.selected);
+    const same = cell.words.find(w => w.id === cur.selected);
+    pick = same ? other : cell.words[0]; // klik lagi di persilangan = ganti arah
+  }
+  selectWord(pick.id, pick.idx);
+}
+
+// ---------- mengetik ----------
+function typeLetter(ch){
+  if (!cur || cur.selected === null) return;
+  const w = cur.words[cur.selected], cs = wordCells(w);
+  let i = cur.cursor;
+  while (i < cs.length && cs[i].locked) i++;
+  if (i >= cs.length) return;
+  cs[i].letter = ch;
+  cur.cursor = i;
+  // maju ke kotak berikutnya yang tidak terkunci
+  let j = i + 1;
+  while (j < cs.length && cs[j].locked) j++;
+  if (j < cs.length) cur.cursor = j;
+  paint();
+}
+function backspace(){
+  if (!cur || cur.selected === null) return;
+  const w = cur.words[cur.selected], cs = wordCells(w);
+  let i = cur.cursor;
+  if (cs[i].locked || !cs[i].letter){
+    i--;
+    while (i >= 0 && cs[i].locked) i--;
+    if (i < 0) return;
+    cur.cursor = i;
+  }
+  if (!cs[cur.cursor].hint) cs[cur.cursor].letter = '';
+  paint();
+}
+hiddenInput.addEventListener('input', () => {
+  const v = hiddenInput.value.replace(/[^a-zA-Z]/g, '');
+  hiddenInput.value = '';
+  if (v) typeLetter(v[v.length - 1].toUpperCase());
+});
+document.addEventListener('keydown', e => {
+  // M = mute hanya di layar pilih level; di dalam game M adalah huruf jawaban.
+  // Di dalam game pakai tombol speaker di atas.
+  if ((e.key === 'm' || e.key === 'M') && gameScreen.classList.contains('hidden')){
+    toggleMute(); return;
+  }
+  if (!cur || gameScreen.classList.contains('hidden')) return;
+  if (e.key === 'Backspace'){ e.preventDefault(); backspace(); }
+  else if (/^[a-zA-Z]$/.test(e.key) && document.activeElement !== hiddenInput){
+    typeLetter(e.key.toUpperCase());
+  }
+});
+window.addEventListener('resize', () => { if (cur && !gameScreen.classList.contains('hidden')) renderBoard(); });
+
+// ---------- hint ----------
+$('hintBtn').addEventListener('click', () => {
+  if (!cur || cur.selected === null || save.hintsLeft <= 0) return;
+  const w = cur.words[cur.selected];
+  const candidates = wordCells(w).filter(c => !c.locked && c.letter !== c.answer);
+  if (!candidates.length) return;
+  const cell = candidates[Math.floor(Math.random() * candidates.length)];
+  cell.letter = cell.answer;
+  cell.hint = true;
+  cell.locked = true;
+  w.hintUsed = true;
+  save.hintsLeft--;
+  persist();
+  sfxHint();
+  refreshTopbar();
+  paint();
+});
+
+// ---------- cek jawaban ----------
+$('checkBtn').addEventListener('click', () => {
+  if (!cur) return;
+  let anyWrong = false, anyNewCorrect = false;
+  for (const w of cur.words){
+    if (w.solved) continue;
+    const cs = wordCells(w);
+    if (cs.some(c => !c.letter)) continue; // belum lengkap, lewati
+    const guess = cs.map(c => c.letter).join('');
+    if (guess === w.word){
+      w.solved = true;
+      cs.forEach(c => { c.locked = true; });
+      anyNewCorrect = true;
+      if (!cur.awarded.has(w.id) && !cur.wasCompleted){
+        cur.awarded.add(w.id);
+        save.score += w.hintUsed ? 5 : 10;
+      }
+    } else {
+      anyWrong = true;
+      cs.forEach(c => {
+        if (!c.locked){
+          const div = boardEl.querySelector('[data-key="' + c.x + ',' + c.y + '"]');
+          if (div){ div.classList.add('wrong'); setTimeout(() => div.classList.remove('wrong'), 700); }
+        }
+      });
+    }
+  }
+  persist();
+  refreshTopbar();
+  paint();
+  if (cur.words.every(w => w.solved)){
+    if (!save.completed.includes(cur.levelIdx)) save.completed.push(cur.levelIdx);
+    save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, cur.levelIdx + 2));
+    persist();
+    sfxComplete();
+    const last = cur.levelIdx === LEVELS.length - 1;
+    $('doneTitle').textContent = last ? 'Semua Level Selesai! 🏆' : 'Level ' + (cur.levelIdx + 1) + ' Selesai! 🎉';
+    $('doneText').textContent = last
+      ? 'Kamu menamatkan 45 soal TTS. Skor total: ' + save.score + ', hint tersisa: ' + save.hintsLeft + '.'
+      : 'Level ' + (cur.levelIdx + 2) + ' terbuka. Skor total: ' + save.score + ', hint tersisa: ' + save.hintsLeft + '.';
+    $('nextBtn').classList.toggle('hidden', last);
+    $('doneOverlay').classList.remove('hidden');
+  } else if (anyWrong) sfxWrong();
+  else if (anyNewCorrect) sfxCorrect();
+});
+
+// ---------- tombol lain ----------
+function toggleMute(){
+  save.muted = !save.muted;
+  persist();
+  refreshTopbar();
+  if (!save.muted) sfxHint();
+}
+$('muteBtn').addEventListener('click', toggleMute);
+$('nextBtn').addEventListener('click', () => startLevel(cur.levelIdx + 1));
+$('backBtn1').addEventListener('click', showLevels);
+$('backBtn2').addEventListener('click', showLevels);
+$('resetBtn').addEventListener('click', () => $('resetOverlay').classList.remove('hidden'));
+$('resetNo').addEventListener('click', () => $('resetOverlay').classList.add('hidden'));
+$('resetYes').addEventListener('click', () => {
+  save = {unlocked: 1, completed: [], score: 0, hintsLeft: 100, muted: save.muted};
+  persist();
+  $('resetOverlay').classList.add('hidden');
+  showLevels();
+});
+
+showLevels();
+</script>
 </body>
 </html>
