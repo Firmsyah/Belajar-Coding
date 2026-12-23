@@ -17,7 +17,10 @@
                 <h1 class="font-bold text-lg">Perpustakaan Online</h1>
             </div>
             <div class="flex items-center space-x-3">
+                <button id="btnEditModeToggle" onclick="toggleEditMode()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm"><i class="fa-solid fa-pen-to-square mr-1"></i> Mode Edit</button>
+                <button id="btnSaveEditMode" onclick="saveEditMode()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm"><i class="fa-solid fa-check mr-1"></i> Save Changes</button>
                 <span id="userDisplay" class="text-xs text-indigo-200 hidden sm:inline"></span>
+                <button id="btnProfile" onclick="openProfileModal()" class="bg-indigo-600 hover:bg-indigo-800 px-3 py-1.5 rounded-lg text-xs font-medium border border-indigo-500 hidden"><i class="fa-solid fa-user-gear mr-1"></i> Profil</button>
                 <div id="guestAuthButtons" class="flex items-center space-x-2">
                     <button onclick="openAuthModal('masuk')" class="bg-indigo-600 hover:bg-indigo-800 px-3 py-1.5 rounded-lg text-xs font-medium border border-indigo-500">Masuk</button>
                     <button onclick="openAuthModal('daftar')" class="bg-white text-indigo-700 hover:bg-indigo-50 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm">Daftar</button>
@@ -35,22 +38,21 @@
         </div>
     </nav>
 
-    <div id="banner" class="max-w-6xl mx-auto px-4 mt-4 hidden">
-        <div id="bannerBox" class="p-3 rounded-lg text-sm flex justify-between items-center shadow-sm">
-            <span id="bannerText"></span>
-            <button onclick="hideBanner()" class="font-bold ml-4">&times;</button>
+    <div id="banner" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[100] hidden w-full max-w-md px-4 pointer-events-none">
+        <div id="bannerBox" class="p-4 rounded-xl text-sm flex justify-between items-center shadow-lg pointer-events-auto transition-all">
+            <span id="bannerText" class="font-medium"></span>
+            <button onclick="hideBanner()" class="font-bold text-lg ml-4 leading-none">&times;</button>
         </div>
     </div>
 
     <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full">
-        <div id="notAdminNotice" class="hidden mb-6 bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl flex items-center">
-            <i class="fa-solid fa-triangle-exclamation mr-3"></i><span>Akun ini bukan admin</span>
-        </div>
-
         <!-- TAB KATALOG -->
         <div id="viewKatalog" class="space-y-6">
-            <div id="memberGreeting" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center">
-                <i class="fa-solid fa-user mr-2 text-indigo-600"></i><span id="memberGreetingText"></span>
+            <div id="memberGreeting" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center justify-between">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-user mr-2 text-indigo-600"></i><span id="memberGreetingText"></span>
+                </div>
+                <button onclick="closeGreeting()" class="text-indigo-400 hover:text-indigo-700 font-bold px-2">&times;</button>
             </div>
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <input type="text" id="searchBox" oninput="render()" placeholder="Cari judul/penulis/deskripsi..." class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
@@ -157,21 +159,23 @@
         </div>
     </main>
 
-    <!-- Auth Modal (Masuk / Daftar) -->
-    <div id="loginModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+    <!-- Profile Modal -->
+    <div id="profileModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
             <div class="flex justify-between items-center mb-4">
-                <div class="flex space-x-4 border-b border-slate-200 pb-2 flex-grow">
-                    <button id="authTabMasuk" onclick="switchAuthTab('masuk')" class="font-bold text-sm text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5">Masuk</button>
-                    <button id="authTabDaftar" onclick="switchAuthTab('daftar')" class="font-bold text-sm text-slate-500 pb-2 -mb-2.5">Daftar Akun</button>
-                </div>
-                <button onclick="closeLoginModal()" class="text-xl ml-4">&times;</button>
+                <h3 class="font-bold text-slate-800">Edit Profil Pengguna</h3>
+                <button onclick="closeProfileModal()" class="text-xl">&times;</button>
             </div>
-            
-            <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4 pt-2">
-                <input type="email" id="loginEmail" required placeholder="Email" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-                <input type="password" id="loginPass" required placeholder="Password" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-                <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Masuk</button>
+            <form onsubmit="saveProfile(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email</label>
+                    <input type="email" id="profileEmail" disabled class="w-full px-4 py-2 bg-slate-100 border border-slate-300 rounded-xl text-sm text-slate-500 cursor-not-allowed">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Lengkap</label>
+                    <input type="text" id="profileNama" placeholder="Nama Anda" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Simpan</button>
             </form>
         </div>
     </div>
@@ -189,6 +193,133 @@
         let isAdmin = false;
         let tab = 'katalog';
         let books = [];
+
+        async function upsertProfile(u) {
+            if (!u) return;
+            try {
+                // Try upserting profile
+                const { error } = await sb.from('profil').upsert({ id: u.id, email: u.email }, { onConflict: 'id', ignoreDuplicates: true });
+                if (error) console.log('Profil upsert info:', error.message);
+            } catch (err) {
+                console.log('Profil upsert error:', err);
+            }
+            await fetchProfile(u.id);
+        }
+
+        async function fetchProfile(userId) {
+            try {
+                const { data, error } = await sb.from('profil').select('*').eq('id', userId).single();
+                if (!error && data) {
+                    userProfile = data;
+                } else {
+                    userProfile = { id: userId, email: user?.email, nama: '' };
+                }
+            } catch (e) {
+                userProfile = { id: userId, email: user?.email, nama: '' };
+            }
+            updateGreetingDisplay();
+        }
+
+        function updateGreetingDisplay() {
+            const greeting = document.getElementById('memberGreeting');
+            const greetingText = document.getElementById('memberGreetingText');
+            if (!greeting || !greetingText) return;
+
+            if (user && !isAdmin && !isGreetingClosed) {
+                const displayName = (userProfile && userProfile.nama && userProfile.nama.trim()) ? userProfile.nama.trim() : user.email.split('@')[0];
+                greeting.classList.remove('hidden');
+                greetingText.textContent = `Halo, ${displayName}`;
+            } else {
+                greeting.classList.add('hidden');
+            }
+        }
+
+        function closeGreeting() {
+            isGreetingClosed = true;
+            const greeting = document.getElementById('memberGreeting');
+            if (greeting) greeting.classList.add('hidden');
+        }
+
+        function openProfileModal() {
+            if (!user) return;
+            document.getElementById('profileEmail').value = user.email || '';
+            document.getElementById('profileNama').value = userProfile?.nama || '';
+            document.getElementById('profileModal').classList.remove('hidden');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.add('hidden');
+        }
+
+        async function saveProfile(e) {
+            e.preventDefault();
+            if (!user) return;
+            const nama = document.getElementById('profileNama').value.trim();
+            const { error } = await sb.from('profil').update({ nama }).eq('id', user.id);
+            if (error) {
+                msgErr(error.message);
+            } else {
+                if (!userProfile) userProfile = { id: user.id };
+                userProfile.nama = nama;
+                closeProfileModal();
+                updateGreetingDisplay();
+                msgOk('Profil disimpan');
+            }
+        }
+
+        function toggleEditMode() {
+            isEditMode = true;
+            document.getElementById('btnEditModeToggle').classList.add('hidden');
+            document.getElementById('btnSaveEditMode').classList.remove('hidden');
+            document.getElementById('adminNav').classList.remove('hidden');
+            render();
+        }
+
+        function saveEditMode() {
+            isEditMode = false;
+            document.getElementById('btnSaveEditMode').classList.add('hidden');
+            document.getElementById('btnEditModeToggle').classList.remove('hidden');
+            document.getElementById('adminNav').classList.add('hidden');
+            if (tab !== 'katalog') switchTab('katalog');
+            render();
+            msgOk('Perubahan tersimpan');
+        }
+
+        function togglePasswordVisibility() {
+            const passInput = document.getElementById('loginPass');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.className = 'fa-solid fa-eye-slash';
+            } else {
+                passInput.type = 'password';
+                eyeIcon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function showBanner(m, isErr) {
+            const b = document.getElementById('banner');
+            const box = document.getElementById('bannerBox');
+            if (bannerTimeout) clearTimeout(bannerTimeout);
+
+            if (isErr) {
+                box.className = `p-4 rounded-xl text-sm flex justify-between items-center shadow-lg pointer-events-auto bg-rose-50 border border-rose-200 text-rose-800`;
+            } else {
+                box.className = `p-4 rounded-xl text-sm flex justify-between items-center shadow-lg pointer-events-auto bg-emerald-50 border border-emerald-200 text-emerald-800`;
+            }
+            document.getElementById('bannerText').textContent = m;
+            b.classList.remove('hidden');
+
+            const duration = isErr ? 4000 : 2000;
+            bannerTimeout = setTimeout(() => {
+                hideBanner();
+            }, duration);
+        }
+
+        function hideBanner() {
+            document.getElementById('banner').classList.add('hidden');
+            if (bannerTimeout) clearTimeout(bannerTimeout);
+        }
 
         document.addEventListener('DOMContentLoaded', async () => {
             renderGenreChips();
@@ -260,23 +391,32 @@
             if (guestButtons) guestButtons.classList.toggle('hidden', !!user);
             const btnLogout = document.getElementById('btnLogout');
             if (btnLogout) btnLogout.classList.toggle('hidden', !user);
-            const adminNav = document.getElementById('adminNav');
-            if (adminNav) adminNav.classList.toggle('hidden', !isAdmin);
-            const notAdminNotice = document.getElementById('notAdminNotice');
-            if (notAdminNotice) notAdminNotice.classList.toggle('hidden', !user || isAdmin);
+            const btnProfile = document.getElementById('btnProfile');
+            if (btnProfile) btnProfile.classList.toggle('hidden', !user || isAdmin);
 
-            const greeting = document.getElementById('memberGreeting');
-            const greetingText = document.getElementById('memberGreetingText');
-            if (greeting && greetingText) {
-                if (user && !isAdmin) {
-                    greeting.classList.remove('hidden');
-                    greetingText.textContent = `Halo, ${user.email}`;
-                } else {
-                    greeting.classList.add('hidden');
-                }
+            const btnEditModeToggle = document.getElementById('btnEditModeToggle');
+            const btnSaveEditMode = document.getElementById('btnSaveEditMode');
+            const adminNav = document.getElementById('adminNav');
+
+            if (isAdmin) {
+                if (btnEditModeToggle) btnEditModeToggle.classList.toggle('hidden', isEditMode);
+                if (btnSaveEditMode) btnSaveEditMode.classList.toggle('hidden', !isEditMode);
+                if (adminNav) adminNav.classList.toggle('hidden', !isEditMode);
+            } else {
+                if (btnEditModeToggle) btnEditModeToggle.classList.add('hidden');
+                if (btnSaveEditMode) btnSaveEditMode.classList.add('hidden');
+                if (adminNav) adminNav.classList.add('hidden');
+                isEditMode = false;
             }
 
-            if (!isAdmin && tab !== 'katalog') switchTab('katalog');
+            if (user && !isAdmin) {
+                await upsertProfile(user);
+            } else {
+                userProfile = null;
+                updateGreetingDisplay();
+            }
+
+            if (!isAdmin && !isEditMode && tab !== 'katalog') switchTab('katalog');
             render();
         }
 
@@ -289,7 +429,7 @@
             window.location.hash = '';
             document.getElementById('viewDetail').classList.add('hidden');
             document.getElementById('viewKatalog').classList.remove('hidden');
-            if (isAdmin) document.getElementById('adminNav').classList.remove('hidden');
+            if (isAdmin && isEditMode) document.getElementById('adminNav').classList.remove('hidden');
         }
 
         function renderDetail(id) {
@@ -350,7 +490,7 @@
                             <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${esc(deskripsi)}</div>
                         </div>
 
-                        ${isAdmin ? `
+                        ${isAdmin && isEditMode ? `
                             <div class="pt-6 border-t border-slate-200 flex flex-wrap items-center gap-3">
                                 <div class="space-x-2">
                                     <button onclick="adjBorrow('${b.id}', -1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-medium" ${pinjam <= 0 ? 'disabled' : ''}>- Kembali</button>
