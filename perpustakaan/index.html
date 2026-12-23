@@ -142,11 +142,18 @@
                     <p class="text-xs text-slate-400 pt-1">Selesai mengedit? Klik tombol <b>Save Changes</b> di kanan atas untuk menyimpan.</p>
                 </form>
             </div>
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead><tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50"><th class="p-3">Judul</th><th class="p-3">Kategori</th><th class="p-3 text-center">Stok/Pinjam</th><th class="p-3 text-right">Aksi</th></tr></thead>
-                    <tbody id="kelolaTable" class="divide-y divide-slate-100 text-sm"></tbody>
-                </table>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+                    <h2 class="font-bold text-slate-800 text-base" id="riwayatPeminjamHeader">Riwayat Peminjam</h2>
+                    <div id="riwayatSortContainer" class="hidden items-center space-x-2">
+                        <span class="text-xs text-slate-500 font-medium">Urutan:</span>
+                        <select id="riwayatSortSelect" onchange="changeRiwayatSort(this.value)" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500">
+                            <option value="terbaru">Terbaru</option>
+                            <option value="terlama">Terlama</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="riwayatPeminjamContent"></div>
             </div>
         </div>
 
@@ -227,7 +234,6 @@
             <h2 class="font-bold text-slate-800 text-lg">Pesan Masuk</h2>
             <div id="messagesList" class="space-y-3"></div>
             <div id="emptyMessages" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Tidak ada pesan.</div>
-        </div>
         </div>
     </main>
 
@@ -320,6 +326,7 @@
         let adminLoans = [];
         let adminProfiles = [];
         let selectedMemberId = null;
+        let riwayatSortOrder = 'terbaru';
 
         async function upsertProfile(u) {
             if (!u) return;
@@ -1076,7 +1083,7 @@
                 document.getElementById('viewKatalog').classList.remove('hidden');
             }
             if (tab === 'katalog') renderKatalog();
-            else if (tab === 'kelola' && isAdmin) renderKelola();
+            else if (tab === 'kelola' && isAdmin) { renderKelola(); loadAdminData(); }
             else if (tab === 'arsip' && isAdmin) renderArsip();
             else if (tab === 'pinjaman') renderPinjaman();
             else if (tab === 'pesan') renderPesan();
@@ -1156,19 +1163,102 @@
             }).join('');
         }
 
+        function changeRiwayatSort(val) {
+            riwayatSortOrder = val;
+            renderKelola();
+        }
+
         function renderKelola() {
-            const list = books.filter(b => !b.arsip);
-            document.getElementById('kelolaTable').innerHTML = list.map(b => `
-                <tr>
-                    <td class="p-3"><div class="font-bold">${esc(b.judul)}</div><div class="text-xs text-slate-500">${esc(b.penulis || '-')}</div>${b.genre ? `<div class="text-xs text-indigo-600">${esc(b.genre)}</div>` : ''}</td>
-                    <td class="p-3">${esc(b.kategori || '-')}</td>
-                    <td class="p-3 text-center">Stok: ${b.stok}<br><span class="text-xs text-indigo-600">Dipinjam: ${b.dipinjam || 0}</span></td>
-                    <td class="p-3 text-right space-x-2">
-                        <button onclick="editBook('${b.id}')" class="text-indigo-600 text-xs font-medium">Edit</button>
-                        <button onclick="confirmArsip('${b.id}')" class="text-amber-600 text-xs font-medium">Arsipkan</button>
-                    </td>
-                </tr>
-            `).join('');
+            const bookIdVal = document.getElementById('bookId').value;
+            const sortContainer = document.getElementById('riwayatSortContainer');
+            const contentEl = document.getElementById('riwayatPeminjamContent');
+            const headerEl = document.getElementById('riwayatPeminjamHeader');
+            if (!contentEl) return;
+
+            if (!bookIdVal) {
+                if (sortContainer) sortContainer.classList.add('hidden');
+                if (headerEl) headerEl.textContent = 'Riwayat Peminjam';
+                const activeBooks = books.filter(b => !b.arsip);
+                contentEl.innerHTML = `
+                    <div class="space-y-4">
+                        <p class="text-sm text-slate-600 font-medium">Pilih Edit pada buku untuk melihat riwayat peminjamnya</p>
+                        <div class="border border-slate-200 rounded-xl overflow-hidden max-h-80 overflow-y-auto">
+                            <div class="divide-y divide-slate-100">
+                                ${activeBooks.length === 0 ? '<div class="p-4 text-xs text-slate-400 text-center">Tidak ada buku.</div>' : activeBooks.map(b => `
+                                    <div class="p-3 flex justify-between items-center bg-white hover:bg-slate-50 text-xs">
+                                        <div>
+                                            <div class="font-bold text-slate-800">${esc(b.judul)}</div>
+                                            <div class="text-slate-500">${esc(b.penulis || '-')} (${esc(b.kategori || '-')})</div>
+                                        </div>
+                                        <button onclick="editBook('${b.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold shadow-sm"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                if (sortContainer) sortContainer.classList.remove('hidden');
+                const currentBook = books.find(b => b.id == bookIdVal) || { judul: 'Buku' };
+                if (headerEl) headerEl.textContent = `Riwayat Peminjam: ${currentBook.judul}`;
+
+                let loansForBook = adminLoans.filter(l => l.buku_id == bookIdVal);
+                loansForBook.sort((a, b) => {
+                    const dateA = new Date(a.tanggal_ambil || a.diajukan || 0);
+                    const dateB = new Date(b.tanggal_ambil || b.diajukan || 0);
+                    if (riwayatSortOrder === 'terbaru') {
+                        return dateB - dateA;
+                    } else {
+                        return dateA - dateB;
+                    }
+                });
+
+                if (loansForBook.length === 0) {
+                    contentEl.innerHTML = `<p class="text-sm text-slate-500 italic py-6 text-center">Belum ada peminjaman untuk buku ini.</p>`;
+                    return;
+                }
+
+                contentEl.innerHTML = `
+                    <div class="space-y-3">
+                        ${loansForBook.map(l => {
+                            const mInfo = getMemberInfo(l.member_email || '');
+                            let statusBadge = '';
+                            if (l.status === 'dipinjam') {
+                                statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Sedang Dipinjam</span>`;
+                            } else if (l.status === 'menunggu_kembali') {
+                                statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">Menunggu Acc Pengembalian</span>`;
+                            } else if (l.status === 'kembali') {
+                                statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Kembali</span>`;
+                            } else if (l.status === 'ditolak') {
+                                statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Ditolak</span>`;
+                            } else if (l.status === 'dibatalkan') {
+                                statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500">Dibatalkan</span>`;
+                            } else {
+                                statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">${esc(l.status)}</span>`;
+                            }
+
+                            return `
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                    <div class="space-y-1">
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold text-slate-800 text-sm">${esc(mInfo.nama)}</span>
+                                            <span class="text-slate-500">(${esc(mInfo.email)})</span>
+                                        </div>
+                                        <div class="text-slate-600 flex flex-wrap gap-4 pt-1">
+                                            <span><i class="fa-solid fa-calendar mr-1"></i>Pinjam/Ambil: <b>${esc(l.tanggal_ambil || '-')}</b></span>
+                                            <span><i class="fa-solid fa-clock mr-1"></i>Tenggat: <b>${esc(l.tenggat || '-')}</b></span>
+                                            <span>Durasi: ${l.durasi_hari || '-'} hari</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        ${statusBadge}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
         }
 
         function renderArsip() {
@@ -1224,6 +1314,7 @@
             document.getElementById('fStok').value = b.stok || 1;
             document.getElementById('formTitle').textContent = 'Edit Buku';
             switchTab('kelola');
+            renderKelola();
         }
         // --- ADMIN PERMINTAAN, ANGGOTA, & PENGUMUMAN FUNCTIONS ---
         async function loadAdminData() {
@@ -1490,6 +1581,7 @@
             document.getElementById('coverPreviewContainer').classList.add('hidden');
             document.getElementById('coverPreviewImg').src = '';
             document.getElementById('formTitle').textContent = 'Tambah Buku Baru';
+            renderKelola();
         }
 
         async function adjBorrow(id, delta) {
