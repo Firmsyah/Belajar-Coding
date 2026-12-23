@@ -340,7 +340,19 @@ window.addEventListener('keydown', e => {
     if (!muted) sfxScore();
   }
 });
-canvas.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (W / r.width);
+  const y = (e.clientY - r.top) * (H / r.height);
+  if (x > W - 52 && y < 52) {          // tap ikon speaker = mute, bukan lompat
+    muted = !muted;
+    localStorage.setItem('flappy-muted', muted ? '1' : '0');
+    if (!muted) sfxScore();
+    return;
+  }
+  flap();
+});
 </script>
 </body>
 </html>
