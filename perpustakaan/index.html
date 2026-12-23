@@ -294,7 +294,7 @@
 
         function renderDetail(id) {
             const b = books.find(x => x.id == id);
-            if (!b) {
+            if (!b || (b.arsip && !isAdmin)) {
                 backToCatalog();
                 return;
             }
@@ -374,6 +374,19 @@
             document.getElementById('loginModal').classList.remove('hidden');
         }
 
+        function openLoginModal() { openAuthModal('masuk'); }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.add('hidden');
+        }
+
+        document.getElementById('loginModal').addEventListener('click', (e) => {
+            if (e.target.id === 'loginModal') closeLoginModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLoginModal();
+        });
+
         function switchAuthTab(mode) {
             currentAuthMode = mode;
             const btnMasuk = document.getElementById('authTabMasuk');
@@ -423,6 +436,8 @@
 
         function switchTab(t) {
             tab = t;
+            document.getElementById('viewDetail').classList.add('hidden');
+            if (window.location.hash.startsWith('#buku/')) window.location.hash = '';
             ['katalog', 'kelola', 'arsip'].forEach(x => {
                 document.getElementById('view' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== t);
                 const btn = document.getElementById('tab' + x.charAt(0).toUpperCase() + x.slice(1) + 'Btn');
@@ -489,7 +504,7 @@
             const cat = document.getElementById('catFilter').value;
             const genreFilter = document.getElementById('genreFilter').value;
             let list = books.filter(b => !b.arsip);
-            if (q) list = list.filter(b => (b.judul && b.judul.toLowerCase().includes(q)) || (b.penulis && b.penulis.toLowerCase().includes(q)));
+            if (q) list = list.filter(b => (b.judul && b.judul.toLowerCase().includes(q)) || (b.penulis && b.penulis.toLowerCase().includes(q)) || (b.deskripsi && b.deskripsi.toLowerCase().includes(q)));
             if (cat) list = list.filter(b => b.kategori === cat);
             if (genreFilter) {
                 list = list.filter(b => {
@@ -513,7 +528,7 @@
                 const genresArr = b.genre ? b.genre.split(',').map(x => x.trim()).filter(Boolean) : [];
 
                 return `
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-row">
+                    <div onclick="openDetail('${b.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-row cursor-pointer hover:shadow-md transition-shadow">
                         <div class="w-[90px] sm:w-[110px] shrink-0 bg-slate-100 relative overflow-hidden flex items-center justify-center aspect-[2/3]">
                             ${sampulUrl ? `
                                 <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
@@ -535,6 +550,7 @@
                                         ${genresArr.map(g => `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[10px] font-medium border border-indigo-100">${esc(g)}</span>`).join('')}
                                     </div>
                                 ` : ''}
+                                ${b.deskripsi ? `<p class="text-xs text-slate-500 leading-relaxed line-clamp-3 mb-3">${esc(b.deskripsi)}</p>` : ''}
                             </div>
                             <div>
                                 <div class="bg-slate-50 p-1.5 rounded-xl text-xs flex justify-between mb-2">
@@ -543,12 +559,12 @@
                                 ${isAdmin ? `
                                     <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
                                         <div class="space-x-1">
-                                            <button onclick="adjBorrow('${b.id}', -1)" class="px-2 py-1 bg-slate-100 rounded" ${pinjam <= 0 ? 'disabled' : ''}>-Kembali</button>
-                                            <button onclick="adjBorrow('${b.id}', 1)" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded" ${sisa <= 0 ? 'disabled' : ''}>+Pinjam</button>
+                                            <button onclick="event.stopPropagation(); adjBorrow('${b.id}', -1)" class="px-2 py-1 bg-slate-100 rounded" ${pinjam <= 0 ? 'disabled' : ''}>-Kembali</button>
+                                            <button onclick="event.stopPropagation(); adjBorrow('${b.id}', 1)" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded" ${sisa <= 0 ? 'disabled' : ''}>+Pinjam</button>
                                         </div>
                                         <div class="space-x-1">
-                                            <button onclick="editBook('${b.id}')" class="text-indigo-600" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                                            <button onclick="confirmArsip('${b.id}')" class="text-amber-600" title="Arsipkan"><i class="fa-solid fa-box-archive"></i></button>
+                                            <button onclick="event.stopPropagation(); editBook('${b.id}')" class="text-indigo-600" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                                            <button onclick="event.stopPropagation(); confirmArsip('${b.id}')" class="text-amber-600" title="Arsipkan"><i class="fa-solid fa-box-archive"></i></button>
                                         </div>
                                     </div>
                                 ` : ''}
