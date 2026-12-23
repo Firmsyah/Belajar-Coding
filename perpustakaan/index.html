@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>* { -webkit-tap-highlight-color: transparent; }</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+    <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('katalog')">
+                <div class="bg-white text-indigo-700 p-2 rounded-lg"><i class="fa-solid fa-book-open"></i></div>
+                <h1 class="font-bold text-lg">Perpustakaan Online</h1>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span id="userDisplay" class="text-xs text-indigo-200 hidden sm:inline"></span>
+                <button id="btnLogout" onclick="handleLogout()" class="bg-rose-600 hover:bg-rose-700 px-4 py-2 rounded-lg text-sm font-medium hidden">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <nav id="adminNav" class="hidden bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 flex space-x-6">
+            <button onclick="switchTab('katalog')" id="tabKatalogBtn" class="py-3 font-medium text-sm text-indigo-600 border-b-2 border-indigo-600">Katalog</button>
+            <button onclick="switchTab('kelola')" id="tabKelolaBtn" class="py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Kelola Buku</button>
+            <button onclick="switchTab('arsip')" id="tabArsipBtn" class="py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent">Arsip</button>
+        </div>
+    </nav>
+
+    <div id="banner" class="max-w-6xl mx-auto px-4 mt-4 hidden">
+        <div id="bannerBox" class="p-3 rounded-lg text-sm flex justify-between items-center shadow-sm">
+            <span id="bannerText"></span>
+            <button onclick="hideBanner()" class="font-bold ml-4">&times;</button>
+        </div>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full">
+        <div id="notAdminNotice" class="hidden mb-6 bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl flex items-center">
+            <i class="fa-solid fa-triangle-exclamation mr-3"></i><span>Akun ini bukan admin</span>
+        </div>
+
+        <!-- TAB KATALOG -->
+        <div id="viewKatalog" class="space-y-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <input type="text" id="searchBox" oninput="render()" placeholder="Cari judul/penulis..." class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                <select id="catFilter" onchange="render()" class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Semua Kategori</option>
+                </select>
+                <select id="genreFilter" onchange="render()" class="px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Semua Genre</option>
+                </select>
+            </div>
+            <div id="booksGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
+            <div id="emptyKatalog" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-500">Tidak ada buku.</div>
+        </div>
+        <!-- TAB KELOLA (ADMIN) -->
+        <div id="viewKelola" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 id="formTitle" class="font-bold text-slate-800 mb-4">Tambah Buku Baru</h2>
+                <form id="bookForm" onsubmit="saveBook(event)" class="space-y-4">
+                    <input type="hidden" id="bookId">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Judul Buku *</label>
+                            <input type="text" id="fJudul" required placeholder="Judul Buku" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Penulis</label>
+                            <input type="text" id="fPenulis" placeholder="Penulis" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kategori *</label>
+                            <select id="fKategori" required class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                                <option value="Novel">Novel</option>
+                                <option value="Light Novel">Light Novel</option>
+                                <option value="Komik/Manga">Komik/Manga</option>
+                                <option value="Nonfiksi">Nonfiksi</option>
+                                <option value="Biografi">Biografi</option>
+                                <option value="Sejarah">Sejarah</option>
+                                <option value="Pelajaran">Pelajaran</option>
+                                <option value="Referensi">Referensi</option>
+                                <option value="Anak">Anak</option>
+                                <option value="Majalah">Majalah</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Genre (Pilih satu atau lebih)</label>
+                            <div id="genreChipsContainer" class="flex flex-wrap gap-1.5 mb-2"></div>
+                            <div class="flex space-x-2">
+                                <input type="text" id="fCustomGenre" placeholder="Genre lain..." class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs flex-grow">
+                                <button type="button" onclick="addCustomGenre()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-medium">+ Genre</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Total Stok *</label>
+                            <input type="number" id="fStok" min="1" value="1" required class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">URL Sampul (link gambar, boleh kosong)</label>
+                        <input type="text" id="fSampul" oninput="previewCover()" placeholder="https://example.com/gambar.jpg" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                        <div id="coverPreviewContainer" class="mt-2 hidden flex items-center space-x-3 bg-slate-50 p-2 rounded-xl border border-slate-200 w-max">
+                            <span class="text-xs text-slate-500">Pratinjau Sampul:</span>
+                            <img id="coverPreviewImg" src="" alt="Pratinjau" class="w-[90px] sm:w-[110px] aspect-[2/3] object-cover object-center-top rounded-lg border border-slate-300" onerror="this.src='';">
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 pt-2">
+                        <button type="submit" id="btnSaveBook" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-sm font-medium">Simpan Buku</button>
+                        <button type="button" id="btnCancel" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-sm">Batal</button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead><tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50"><th class="p-3">Judul</th><th class="p-3">Kategori</th><th class="p-3 text-center">Stok/Pinjam</th><th class="p-3 text-right">Aksi</th></tr></thead>
+                    <tbody id="kelolaTable" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB ARSIP (ADMIN) -->
+        <div id="viewArsip" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+            <h2 class="font-bold text-slate-800 mb-4">Arsip Buku</h2>
+            <table class="w-full text-left">
+                <thead><tr class="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50"><th class="p-3">Judul</th><th class="p-3">Kategori</th><th class="p-3 text-right">Aksi</th></tr></thead>
+                <tbody id="arsipTable" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+            <div id="emptyArsip" class="hidden text-center py-8 text-slate-500">Arsip kosong.</div>
+        </div>
+    </main>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-slate-900/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-slate-800">Login Admin</h3>
+                <button onclick="closeLoginModal()" class="text-xl">&times;</button>
+            </div>
+            <form onsubmit="login(event)" class="space-y-4">
+                <input type="email" id="loginEmail" required placeholder="Email" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                <input type="password" id="loginPass" required placeholder="Password" class="w-full px-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-sm font-medium">Masuk</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://xovdbqsomeukktpsutdy.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_eGljftT5FJ46yipceacjkg_M7IGrvu9";
+        const ADMIN_EMAIL = "firmansyah0430@gmail.com";
+
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const BASE_GENRES = ["Fantasi", "Romance", "Misteri", "Horor", "Sci-Fi", "Slice of Life", "Komedi", "Petualangan", "Isekai", "Sejarah", "Biografi", "Self-Improvement", "Sains", "Teknologi", "Agama", "Anak", "Lainnya"];
+        let selectedGenres = new Set();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            renderGenreChips();
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('admin') === '1') {
+                openLoginModal();
+            }
+            await checkAuth();
+            await loadBooks();
+            sb.auth.onAuthStateChange(async (_, s) => { await updateAuth(s); });
+        });
+
+        function renderGenreChips(customList = []) {
+            const container = document.getElementById('genreChipsContainer');
+            if (!container) return;
+            const allGenres = [...new Set([...BASE_GENRES, ...customList])];
+            container.innerHTML = allGenres.map(g => {
+                const active = selectedGenres.has(g);
+                return `<button type="button" onclick="toggleGenreChip('${g}')" class="px-3 py-1 rounded-full text-xs font-medium transition-colors ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${g}</button>`;
+            }).join('');
+        }
+
+        function toggleGenreChip(g) {
+            if (selectedGenres.has(g)) {
+                selectedGenres.delete(g);
+            } else {
+                selectedGenres.add(g);
+            }
+            const activeCustom = [...selectedGenres].filter(x => !BASE_GENRES.includes(x));
+            renderGenreChips(activeCustom);
+        }
+
+        function addCustomGenre() {
+            const input = document.getElementById('fCustomGenre');
+            const val = input.value.trim();
+            if (val) {
+                // Capitalize or keep exact
+                selectedGenres.add(val);
+                input.value = '';
+                const activeCustom = [...selectedGenres].filter(x => !BASE_GENRES.includes(x));
+                renderGenreChips(activeCustom);
+            }
+        }
+        async function checkAuth() {
+            const { data: { session } } = await sb.auth.getSession();
+            await updateAuth(session);
+        }
+
+        async function updateAuth(session) {
+            user = session?.user || null;
+            isAdmin = user && user.email === ADMIN_EMAIL;
+            
+            document.getElementById('userDisplay').textContent = user ? user.email : '';
+            const btnLogout = document.getElementById('btnLogout');
+            if (btnLogout) btnLogout.classList.toggle('hidden', !user);
+            const adminNav = document.getElementById('adminNav');
+            if (adminNav) adminNav.classList.toggle('hidden', !isAdmin);
+            const notAdminNotice = document.getElementById('notAdminNotice');
+            if (notAdminNotice) notAdminNotice.classList.toggle('hidden', !user || isAdmin);
+
+            if (!isAdmin && tab !== 'katalog') switchTab('katalog');
+            render();
+        }
+
+        function openLoginModal() { document.getElementById('loginModal').classList.remove('hidden'); }
+        function closeLoginModal() { document.getElementById('loginModal').classList.add('hidden'); }
+
+        async function login(e) {
+            e.preventDefault();
+            const { error } = await sb.auth.signInWithPassword({
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPass').value
+            });
+            if (error) msgErr(error.message);
+            else { closeLoginModal(); msgOk('Login berhasil'); }
+        }
+
+        async function handleLogout() {
+            await sb.auth.signOut();
+            msgOk('Logout berhasil');
+        }
+
+        function switchTab(t) {
+            tab = t;
+            ['katalog', 'kelola', 'arsip'].forEach(x => {
+                document.getElementById('view' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('hidden', x !== t);
+                const btn = document.getElementById('tab' + x.charAt(0).toUpperCase() + x.slice(1) + 'Btn');
+                if (btn) {
+                    btn.className = x === t ? "py-3 font-medium text-sm text-indigo-600 border-b-2 border-indigo-600" : "py-3 font-medium text-sm text-slate-500 border-b-2 border-transparent";
+                }
+            });
+            render();
+        }
+
+        async function loadBooks() {
+            const { data, error } = await sb.from('buku').select('*').order('dibuat', { ascending: false });
+            if (error) msgErr(error.message);
+            else {
+                books = data || [];
+                populateCats();
+                render();
+            }
+        }
+
+        function populateCats() {
+            const sel = document.getElementById('catFilter');
+            const cur = sel.value;
+            const cats = [...new Set(books.map(b => b.kategori).filter(Boolean))].sort();
+            sel.innerHTML = '<option value="">Semua Kategori</option>' + cats.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
+
+            const gSel = document.getElementById('genreFilter');
+            const curG = gSel.value;
+            const allBookGenres = [];
+            books.forEach(b => {
+                if (b.genre) {
+                    b.genre.split(',').forEach(g => {
+                        const trimmed = g.trim();
+                        if (trimmed) allBookGenres.push(trimmed);
+                    });
+                }
+            });
+            const genres = [...new Set([...BASE_GENRES, ...allBookGenres])].sort();
+            gSel.innerHTML = '<option value="">Semua Genre</option>' + genres.map(g => `<option value="${g}" ${g === curG ? 'selected' : ''}>${g}</option>`).join('');
+        }
+
+        function previewCover() {
+            const url = document.getElementById('fSampul').value.trim();
+            const container = document.getElementById('coverPreviewContainer');
+            const img = document.getElementById('coverPreviewImg');
+            if (url) {
+                img.src = url;
+                container.classList.remove('hidden');
+            } else {
+                img.src = '';
+                container.classList.add('hidden');
+            }
+        }
+
+        function render() {
+            if (tab === 'katalog') renderKatalog();
+            else if (tab === 'kelola' && isAdmin) renderKelola();
+            else if (tab === 'arsip' && isAdmin) renderArsip();
+        }
+
+        function renderKatalog() {
+            const q = document.getElementById('searchBox').value.toLowerCase();
+            const cat = document.getElementById('catFilter').value;
+            const genreFilter = document.getElementById('genreFilter').value;
+            let list = books.filter(b => !b.arsip);
+            if (q) list = list.filter(b => (b.judul && b.judul.toLowerCase().includes(q)) || (b.penulis && b.penulis.toLowerCase().includes(q)));
+            if (cat) list = list.filter(b => b.kategori === cat);
+            if (genreFilter) {
+                list = list.filter(b => {
+                    if (!b.genre) return false;
+                    const genres = b.genre.split(',').map(x => x.trim().toLowerCase());
+                    return genres.includes(genreFilter.toLowerCase());
+                });
+            }
+
+            const grid = document.getElementById('booksGrid');
+            const empty = document.getElementById('emptyKatalog');
+            empty.classList.toggle('hidden', list.length > 0);
+
+            grid.innerHTML = list.map(b => {
+                const stok = Number(b.stok) || 0;
+                const pinjam = Number(b.dipinjam) || 0;
+                const sisa = stok - pinjam;
+                const ok = sisa > 0;
+                const sampulUrl = b.sampul_url || b.sampul || '';
+                const initial = (b.judul || 'B').charAt(0).toUpperCase();
+                const genresArr = b.genre ? b.genre.split(',').map(x => x.trim()).filter(Boolean) : [];
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-row">
+                        <div class="w-[90px] sm:w-[110px] shrink-0 bg-slate-100 relative overflow-hidden flex items-center justify-center aspect-[2/3]">
+                            ${sampulUrl ? `
+                                <img src="${esc(sampulUrl)}" alt="${esc(b.judul)}" class="w-full h-full object-cover object-center-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-2xl items-center justify-center hidden">${initial}</div>
+                            ` : `
+                                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-2xl flex items-center justify-center">${initial}</div>
+                            `}
+                        </div>
+                        <div class="p-4 flex flex-col justify-between flex-grow min-w-0">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? 'Tersedia' : 'Habis dipinjam'}</span>
+                                    <span class="text-[11px] text-slate-400 truncate max-w-[120px] ml-2">${esc(b.kategori || 'Umum')}</span>
+                                </div>
+                                <h3 class="font-bold text-slate-800 text-sm mb-1 line-clamp-2">${esc(b.judul)}</h3>
+                                <p class="text-xs text-slate-500 mb-2 truncate"><i class="fa-solid fa-user-pen mr-1"></i>${esc(b.penulis || '-')}</p>
+                                ${genresArr.length > 0 ? `
+                                    <div class="flex flex-wrap gap-1 mb-3">
+                                        ${genresArr.map(g => `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[10px] font-medium border border-indigo-100">${esc(g)}</span>`).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div>
+                                <div class="bg-slate-50 p-1.5 rounded-xl text-xs flex justify-between mb-2">
+                                    <span>Tersedia:</span><span class="font-bold ${ok ? 'text-emerald-600' : 'text-rose-600'}">${sisa} / ${stok}</span>
+                                </div>
+                                ${isAdmin ? `
+                                    <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs">
+                                        <div class="space-x-1">
+                                            <button onclick="adjBorrow('${b.id}', -1)" class="px-2 py-1 bg-slate-100 rounded" ${pinjam <= 0 ? 'disabled' : ''}>-Kembali</button>
+                                            <button onclick="adjBorrow('${b.id}', 1)" class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded" ${sisa <= 0 ? 'disabled' : ''}>+Pinjam</button>
+                                        </div>
+                                        <div class="space-x-1">
+                                            <button onclick="editBook('${b.id}')" class="text-indigo-600" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                                            <button onclick="confirmArsip('${b.id}')" class="text-amber-600" title="Arsipkan"><i class="fa-solid fa-box-archive"></i></button>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderKelola() {
+            const list = books.filter(b => !b.arsip);
+            document.getElementById('kelolaTable').innerHTML = list.map(b => `
+                <tr>
+                    <td class="p-3"><div class="font-bold">${esc(b.judul)}</div><div class="text-xs text-slate-500">${esc(b.penulis || '-')}</div></td>
+                    <td class="p-3">${esc(b.kategori || '-')}</td>
+                    <td class="p-3 text-center">Stok: ${b.stok}<br><span class="text-xs text-indigo-600">Dipinjam: ${b.dipinjam || 0}</span></td>
+                    <td class="p-3 text-right space-x-2">
+                        <button onclick="editBook('${b.id}')" class="text-indigo-600 text-xs font-medium">Edit</button>
+                        <button onclick="confirmArsip('${b.id}')" class="text-amber-600 text-xs font-medium">Arsipkan</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderArsip() {
+            const list = books.filter(b => b.arsip);
+            document.getElementById('emptyArsip').classList.toggle('hidden', list.length > 0);
+            document.getElementById('arsipTable').innerHTML = list.map(b => `
+                <tr>
+                    <td class="p-3"><div class="font-bold">${esc(b.judul)}</div><div class="text-xs text-slate-500">${esc(b.penulis || '-')}</div></td>
+                    <td class="p-3">${esc(b.kategori || '-')}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="restore('${b.id}')" class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded text-xs font-medium">Pulihkan</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveBook(e) {
+            e.preventDefault();
+            if (!isAdmin) return;
+            const id = document.getElementById('bookId').value;
+            const judul = document.getElementById('fJudul').value.trim();
+            const penulis = document.getElementById('fPenulis').value.trim();
+            const kategori = document.getElementById('fKategori').value.trim();
+            const genre = [...selectedGenres].join(', ');
+            const sampul_url = document.getElementById('fSampul').value.trim();
+            const stok = parseInt(document.getElementById('fStok').value) || 1;
+
+            if (id) {
+                const { error } = await sb.from('buku').update({ judul, penulis, kategori, genre, sampul_url, stok }).eq('id', id);
+                if (error) msgErr(error.message);
+                else { msgOk('Buku diperbarui'); resetForm(); loadBooks(); }
+            } else {
+                const { error } = await sb.from('buku').insert([{ judul, penulis, kategori, genre, sampul_url, stok, dipinjam: 0, arsip: false }]);
+                if (error) msgErr(error.message);
+                else { msgOk('Buku ditambahkan'); resetForm(); loadBooks(); }
+            }
+        }
+
+        function editBook(id) {
+            const b = books.find(x => x.id == id);
+            if (!b) return;
+            document.getElementById('bookId').value = b.id;
+            document.getElementById('fJudul').value = b.judul || '';
+            document.getElementById('fPenulis').value = b.penulis || '';
+            document.getElementById('fKategori').value = b.kategori || '';
+            
+            selectedGenres.clear();
+            const customGenres = [];
+            if (b.genre) {
+                b.genre.split(',').forEach(g => {
+                    const trimmed = g.trim();
+                    if (trimmed) {
+                        selectedGenres.add(trimmed);
+                        if (!BASE_GENRES.includes(trimmed)) {
+                            customGenres.push(trimmed);
+                        }
+                    }
+                });
+            }
+            renderGenreChips(customGenres);
+
+            document.getElementById('fSampul').value = b.sampul_url || b.sampul || '';
+            document.getElementById('fStok').value = b.stok || 1;
+            previewCover();
+            document.getElementById('formTitle').textContent = 'Edit Buku: ' + b.judul;
+            document.getElementById('btnSaveBook').textContent = 'Simpan Perubahan';
+            document.getElementById('btnCancel').classList.remove('hidden');
+            switchTab('kelola');
+        }
+
+        function resetForm() {
+            document.getElementById('bookForm').reset();
+            document.getElementById('bookId').value = '';
+            selectedGenres.clear();
+            renderGenreChips();
+            document.getElementById('coverPreviewContainer').classList.add('hidden');
+            document.getElementById('coverPreviewImg').src = '';
+            document.getElementById('formTitle').textContent = 'Tambah Buku Baru';
+            document.getElementById('btnSaveBook').textContent = 'Simpan Buku';
+            document.getElementById('btnCancel').classList.add('hidden');
+        }
+
+        async function adjBorrow(id, delta) {
+            if (!isAdmin) return;
+            const b = books.find(x => x.id == id);
+            if (!b) return;
+            const stok = Number(b.stok) || 0;
+            const pinjam = Number(b.dipinjam) || 0;
+            const next = pinjam + delta;
+            if (next < 0 || next > stok) return;
+            const { error } = await sb.from('buku').update({ dipinjam: next }).eq('id', id);
+            if (error) msgErr(error.message);
+            else loadBooks();
+        }
+
+        function confirmArsip(id) {
+            const b = books.find(x => x.id == id);
+            if (b && confirm(`Arsipkan buku "${b.judul}"?`)) arsipBook(id);
+        }
+
+        async function arsipBook(id) {
+            const { error } = await sb.from('buku').update({ arsip: true }).eq('id', id);
+            if (error) msgErr(error.message);
+            else { msgOk('Buku diarsipkan'); loadBooks(); }
+        }
+
+        async function restore(id) {
+            const { error } = await sb.from('buku').update({ arsip: false }).eq('id', id);
+            if (error) msgErr(error.message);
+            else { msgOk('Buku dipulihkan'); loadBooks(); }
+        }
+
+        function msgErr(m) { showBanner(m, true); }
+        function msgOk(m) { showBanner(m, false); }
+        function showBanner(m, isErr) {
+            const b = document.getElementById('banner');
+            const box = document.getElementById('bannerBox');
+            box.className = `p-3 rounded-lg text-sm flex justify-between items-center shadow-sm ${isErr ? 'bg-rose-50 border border-rose-200 text-rose-800' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}`;
+            document.getElementById('bannerText').textContent = m;
+            b.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function hideBanner() { document.getElementById('banner').classList.add('hidden'); }
+        function esc(s) { if (!s) return ''; return s.replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t])); }
+    </script>
+    <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+        &copy; Perpustakaan Online. <button onclick="openLoginModal()" class="text-slate-400 hover:text-slate-600 underline ml-2">Admin</button>
+    </footer>
+
+
