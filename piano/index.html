@@ -201,7 +201,7 @@ downloadBtn.onclick=()=>{
  list.lagu.forEach(([judul,artis,hotkey,durasi,catatan],i)=>{
   const song=C418[judul]||DATA.find(x=>x.name.toLowerCase().startsWith(judul.toLowerCase()));
   if(!song)return;
-  const key=hotkey==='Ctrl+`'?'`':String(i+1);
+  const key=hotkey==='Ctrl+`'?'`':(hotkey.match(/\d/)?.[0]||String(i+1));
   entries.push('    "'+key+'", {name: "'+judul+' - '+artis+'", tempo: '+song.tempo+', dash: '+(song.dash||1)+', notes: "'+song.notes.replace(/"/g,'')+'"}');
  });
  ahk+=entries.join(',\n')+'\n)\n\nPlayId := 0\nLastKey := ""\n';
