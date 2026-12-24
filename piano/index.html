@@ -31,7 +31,7 @@ kbd{background:#262633;border:1px solid #3f3f52;border-bottom-width:3px;border-r
 </div>
 <input id="cari" type="text" placeholder="🔍 Cari lagu atau artis..." class="mt-6 w-full max-w-md mx-auto block bg-[#17171f] border border-[#333344] rounded-full px-5 py-3 outline-none focus:border-indigo-500">
 <button id="tambahBtn" class="mt-5 bg-indigo-600 hover:bg-indigo-500 rounded-full px-5 py-2.5 font-semibold">➕ Tambah Lagu</button>
-<div id="filter" class="flex flex-wrap justify-center gap-2 mt-4"></div>
+<div class="flex flex-wrap items-center justify-center gap-2 mt-4"><div id="filter" class="flex flex-wrap justify-center gap-2"></div><button id="downloadBtn" class="hidden bg-green-600 hover:bg-green-500 rounded-full px-4 py-2 text-sm font-semibold">⬇ Download List Ini (.ahk)</button></div>
 <p id="jumlah" class="text-sm text-gray-500 mt-3"></p>
 </header>
 <div id="player" class="hidden fixed bottom-0 inset-x-0 bg-[#17171f]/95 backdrop-blur border-t border-[#333344] z-50"><div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3"><button id="stopBtn" class="bg-red-600 hover:bg-red-500 rounded-full w-11 h-11 text-lg shrink-0">⏹</button><div class="min-w-0 flex-1"><p id="nowPlaying" class="font-semibold truncate"></p><div class="h-1.5 bg-[#262633] rounded-full mt-1.5"><div id="progress" class="h-full bg-indigo-500 rounded-full" style="width:0%"></div></div></div><span id="waktu" class="text-sm text-gray-400 shrink-0"></span></div></div>
@@ -62,7 +62,7 @@ let aktif="Semua";
 const filterEl=document.getElementById('filter'),daftarEl=document.getElementById('daftar'),cariEl=document.getElementById('cari'),jumlahEl=document.getElementById('jumlah');
 ["Semua",...LISTS.map(l=>l.nama)].forEach(n=>{
  const b=document.createElement('button');b.textContent=n;b.className='chip rounded-full px-4 py-2 text-sm'+(n===aktif?' active':'');
- b.onclick=()=>{aktif=n;[...filterEl.children].forEach(c=>c.classList.toggle('active',c.textContent===n));render()};
+ b.onclick=()=>{aktif=n;[...filterEl.children].forEach(c=>c.classList.toggle('active',c.textContent===n));render();updateDownload()};
  filterEl.appendChild(b);
 });
 function render(){
@@ -189,7 +189,150 @@ document.getElementById('simpanBtn').onclick=()=>{
 };
 function hapusCustom(idx){const arr=customSongs();arr.splice(idx,1);localStorage.setItem('pianoCustom',JSON.stringify(arr));render()}
 
-cariEl.addEventListener('input',render);render();
+
+const downloadBtn=document.getElementById('downloadBtn');
+function updateDownload(){downloadBtn.classList.toggle('hidden',aktif==='Semua');if(aktif!=='Semua')downloadBtn.textContent='⬇ Download '+aktif+' (.ahk)'}
+downloadBtn.onclick=()=>{
+ const list=LISTS.find(l=>l.nama===aktif);if(!list)return;
+ let ahk='; Piano Roblox - List '+list.nama+' (dari web Piano Makoto)\n; Cara pakai: double-click file ini (AutoHotkey v2), buka piano di Roblox, tekan hotkey lagunya.\n; F8 = putar ulang, F9 = berhenti, F10 = keluar\n#Requires AutoHotkey v2.0\n#SingleInstance Force\n\nSongs := Map(\n';
+ const entries=[];
+ list.lagu.forEach(([judul,artis,hotkey,durasi,catatan],i)=>{
+  const song=C418[judul]||DATA.find(x=>x.name.toLowerCase().startsWith(judul.toLowerCase()));
+  if(!song)return;
+  const key=hotkey==='Ctrl+`'?'`':String(i+1);
+  entries.push('    "'+key+'", {name: "'+judul+' - '+artis+'", tempo: '+song.tempo+', dash: '+(song.dash||1)+', notes: "'+song.notes.replace(/"/g,'')+'"}');
+ });
+ ahk+=entries.join(',\n')+'\n)\n\nPlayId := 0\nLastKey := ""\n';
+ ahk+=`
+^1::PlaySong("1")
+^2::PlaySong("2")
+^3::PlaySong("3")
+^4::PlaySong("4")
+^5::PlaySong("5")
+^6::PlaySong("6")
+^7::PlaySong("7")
+^8::PlaySong("8")
+^9::PlaySong("9")
+^\`::PlaySong("\`")
+F8:: { if LastKey != "" PlaySong(LastKey) }
+F9:: { global PlayId; PlayId++; ToolTip() }
+F10::ExitApp()
+
+PlaySong(key) {
+    global PlayId, LastKey
+    if !Songs.Has(key) {
+        ToolTip("Lagu itu tidak ada di list ini")
+        SetTimer(() => ToolTip(), -2000)
+        return
+    }
+    song := Songs[key]
+    LastKey := key
+    PlayId++
+    myId := PlayId
+    ToolTip(song.name " - mulai dalam 2 detik, fokus ke piano di Roblox")
+    Sleep(2000)
+    if myId != PlayId
+        return
+    ToolTip()
+    notes := song.notes
+    tempo := song.tempo
+    i := 1
+    while i <= StrLen(notes) {
+        if myId != PlayId
+            return
+        ch := SubStr(notes, i, 1)
+        if ch = " " || ch = "\`t" || ch = "|" {
+            i++
+            continue
+        }
+        if ch = "-" {
+            Sleep(tempo // song.dash)
+            i++
+            continue
+        }
+        if ch = "[" {
+            close := InStr(notes, "]", , i)
+            if !close
+                break
+            PressChord(SubStr(notes, i + 1, close - i - 1))
+            Sleep(tempo)
+            i := close + 1
+            continue
+        }
+        if ch = "{" {
+            close := InStr(notes, "}", , i)
+            if !close
+                break
+            fast := SubStr(notes, i + 1, close - i - 1)
+            Loop Parse, fast {
+                if myId != PlayId
+                    return
+                PressNote(A_LoopField)
+                Sleep(tempo // 2)
+            }
+            i := close + 1
+            continue
+        }
+        PressNote(ch)
+        Sleep(tempo)
+        i++
+    }
+}
+
+KeyFor(ch, &base, &needShift) {
+    static symbols := Map("!", "1", "@", "2", "#", "3", "$", "4", "%", "5", "^", "6", "&", "7", "*", "8", "(", "9", ")", "0")
+    if symbols.Has(ch) {
+        base := symbols[ch]
+        needShift := true
+    } else if ch ~= "^[A-Z]$" {
+        base := StrLower(ch)
+        needShift := true
+    } else {
+        base := ch
+        needShift := false
+    }
+}
+
+PressNote(ch) {
+    KeyFor(ch, &base, &needShift)
+    if needShift
+        Send("{Shift down}")
+    Send("{" base " down}")
+    Sleep(45)
+    Send("{" base " up}")
+    if needShift
+        Send("{Shift up}")
+}
+
+PressChord(chord) {
+    bases := []
+    Loop Parse, chord {
+        KeyFor(A_LoopField, &base, &needShift)
+        if needShift {
+            Send("{Shift down}")
+            Send("{" base " down}")
+            Send("{Shift up}")
+            bases.Push(base)
+        }
+    }
+    Loop Parse, chord {
+        KeyFor(A_LoopField, &base, &needShift)
+        if !needShift {
+            Send("{" base " down}")
+            bases.Push(base)
+        }
+    }
+    Sleep(45)
+    for base in bases
+        Send("{" base " up}")
+}
+`;
+ const blob=new Blob([ahk],{type:'text/plain'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='Piano-'+list.nama.replace(/ /g,'-')+'.ahk';a.click();URL.revokeObjectURL(a.href);
+};
+
+cariEl.addEventListener('input',render);render();updateDownload();
 </script>
 </body>
 </html>
